@@ -1,0 +1,305 @@
+import { DEFAULT_FONT_ID } from "@/lib/fonts";
+import type {
+  DesignSettings,
+  TemplateCategory,
+  TemplateDefinition,
+  TemplateId,
+} from "@/lib/types";
+
+export const APP_NAME = "KriCV";
+export const APP_TAGLINE = "Free CV Maker — Clean, Fast, Professional.";
+
+export const TEMPLATE_CATEGORIES: Array<TemplateCategory | "All"> = [
+  "All",
+  "Modern",
+  "Professional",
+  "Minimal",
+  "Classic",
+  "Creative",
+  "Executive",
+  "ATS-Friendly",
+];
+
+export const TEMPLATES: TemplateDefinition[] = [
+  {
+    id: "modern",
+    name: "Modern",
+    description: "Confident, airy, and hiring-manager friendly.",
+    category: "Modern",
+    tag: "Most popular",
+    layout: "single",
+    headerSlot: "header",
+    headerStyle: "left",
+    heading: "rule",
+    skills: "dots",
+    density: "normal",
+    photo: true,
+    ats: false,
+  },
+  {
+    id: "professional",
+    name: "Professional",
+    description: "A composed header band with precise, structured sections.",
+    category: "Professional",
+    tag: "Balanced",
+    layout: "single",
+    headerSlot: "header",
+    headerStyle: "banner",
+    heading: "bar",
+    skills: "tags",
+    density: "normal",
+    photo: true,
+    ats: false,
+  },
+  {
+    id: "minimal",
+    name: "Minimalist",
+    description: "Quiet typography, hairline rules, and generous white space.",
+    category: "Minimal",
+    tag: "Understated",
+    layout: "single",
+    headerSlot: "header",
+    headerStyle: "left",
+    heading: "plain",
+    skills: "inline",
+    density: "airy",
+    photo: false,
+    ats: false,
+  },
+  {
+    id: "classic",
+    name: "Classic",
+    description: "Timeless centred structure with polished editorial rules.",
+    category: "Classic",
+    tag: "Timeless",
+    layout: "single",
+    headerSlot: "header",
+    headerStyle: "center",
+    heading: "underline",
+    skills: "inline",
+    density: "normal",
+    photo: false,
+    ats: false,
+  },
+  {
+    id: "creative",
+    name: "Creative",
+    description: "A warm tinted sidebar with room for personality and tags.",
+    category: "Creative",
+    tag: "Expressive",
+    layout: "sidebar",
+    headerSlot: "sidebar",
+    headerStyle: "left",
+    heading: "bar",
+    skills: "tags",
+    density: "normal",
+    photo: true,
+    ats: false,
+  },
+  {
+    id: "executive",
+    name: "Executive",
+    description: "Formal centred identity, double rules, and senior presence.",
+    category: "Executive",
+    tag: "Leadership",
+    layout: "single",
+    headerSlot: "header",
+    headerStyle: "center",
+    heading: "underline",
+    skills: "dots",
+    density: "normal",
+    photo: false,
+    ats: false,
+  },
+  {
+    id: "ats",
+    name: "ATS Clean",
+    description: "Plain headings, single column, and no decorative graphics.",
+    category: "ATS-Friendly",
+    tag: "Parser-safe",
+    layout: "single",
+    headerSlot: "header",
+    headerStyle: "left",
+    heading: "plain",
+    skills: "inline",
+    density: "compact",
+    photo: false,
+    ats: true,
+  },
+  {
+    id: "corporate",
+    name: "Corporate",
+    description: "A grey sidebar and bar skills for consulting and finance.",
+    category: "Professional",
+    tag: "Structured",
+    layout: "sidebar",
+    headerSlot: "header",
+    headerStyle: "banner",
+    heading: "bar",
+    skills: "bars",
+    density: "normal",
+    photo: true,
+    ats: false,
+  },
+  {
+    id: "editorial",
+    name: "Editorial",
+    description: "An oversized name and numbered sections with magazine poise.",
+    category: "Creative",
+    tag: "Editorial",
+    layout: "single",
+    headerSlot: "header",
+    headerStyle: "left",
+    heading: "rule",
+    skills: "inline",
+    density: "normal",
+    photo: true,
+    ats: false,
+  },
+  {
+    id: "compact",
+    name: "Compact",
+    description: "Dense two-column layout that keeps a long career on one page.",
+    category: "ATS-Friendly",
+    tag: "Space saver",
+    layout: "sidebar",
+    headerSlot: "header",
+    headerStyle: "left",
+    heading: "plain",
+    skills: "bars",
+    density: "compact",
+    photo: false,
+    ats: true,
+  },
+  {
+    id: "tech",
+    name: "Tech",
+    description: "Mono accents, bracket headings, and precise technical tags.",
+    category: "Modern",
+    tag: "Technical",
+    layout: "sidebar",
+    headerSlot: "sidebar",
+    headerStyle: "left",
+    heading: "boxed",
+    skills: "tags",
+    density: "compact",
+    photo: false,
+    ats: false,
+  },
+  {
+    id: "elegant",
+    name: "Elegant",
+    description: "An airy centred header with thin rules and small caps.",
+    category: "Executive",
+    tag: "Refined",
+    layout: "single",
+    headerSlot: "header",
+    headerStyle: "center",
+    heading: "underline",
+    skills: "dots",
+    density: "airy",
+    photo: false,
+    ats: false,
+  },
+];
+
+export const TEMPLATE_MAP: Record<TemplateId, TemplateDefinition> = TEMPLATES.reduce(
+  (acc, template) => {
+    acc[template.id] = template;
+    return acc;
+  },
+  {} as Record<TemplateId, TemplateDefinition>,
+);
+
+export const DEFAULT_DESIGN: DesignSettings = {
+  fontFamily: DEFAULT_FONT_ID,
+  fontSize: 14,
+  lineHeight: 1.55,
+  letterSpacing: 0,
+  textColor: "#222521",
+  backgroundColor: "#ffffff",
+  accentColor: "#2f5d8a",
+  secondaryColor: "#64748b",
+  pageMargin: 56,
+  sectionSpacing: 28,
+  contentSpacing: 12,
+  layout: "auto",
+  headerStyle: "auto",
+  headingCase: "upper",
+  photoPosition: "auto",
+};
+
+export interface PalettePreset {
+  name: string;
+  textColor: string;
+  backgroundColor: string;
+  accentColor: string;
+  secondaryColor: string;
+}
+
+export const PALETTES: PalettePreset[] = [
+  {
+    name: "Ocean",
+    textColor: "#0f172a",
+    backgroundColor: "#ffffff",
+    accentColor: "#2f5d8a",
+    secondaryColor: "#64748b",
+  },
+  {
+    name: "Forest",
+    textColor: "#1d2b25",
+    backgroundColor: "#fcfdf9",
+    accentColor: "#2f6b4f",
+    secondaryColor: "#6f8377",
+  },
+  {
+    name: "Ink",
+    textColor: "#1b1e2b",
+    backgroundColor: "#ffffff",
+    accentColor: "#3c4a9e",
+    secondaryColor: "#7a809a",
+  },
+  {
+    name: "Plum",
+    textColor: "#2b2028",
+    backgroundColor: "#fffdfd",
+    accentColor: "#8d3b63",
+    secondaryColor: "#8f7c87",
+  },
+  {
+    name: "Sand",
+    textColor: "#2b2620",
+    backgroundColor: "#fffdf8",
+    accentColor: "#9b6a2f",
+    secondaryColor: "#8f8271",
+  },
+  {
+    name: "Slate",
+    textColor: "#22272c",
+    backgroundColor: "#ffffff",
+    accentColor: "#3f6472",
+    secondaryColor: "#7a8a91",
+  },
+  {
+    name: "Terracotta",
+    textColor: "#222521",
+    backgroundColor: "#ffffff",
+    accentColor: "#bd4b2c",
+    secondaryColor: "#7d8478",
+  },
+];
+
+export const LIMITS = {
+  fontSize: { min: 11, max: 19, step: 0.5 },
+  lineHeight: { min: 1.15, max: 2, step: 0.05 },
+  letterSpacing: { min: -0.5, max: 2, step: 0.1 },
+  pageMargin: { min: 24, max: 88, step: 2 },
+  sectionSpacing: { min: 10, max: 52, step: 2 },
+  contentSpacing: { min: 4, max: 24, step: 2 },
+} as const;
+
+export const UI_ACCENT = "#2563eb";
+
+export const PAGE_WIDTH = 794;
+export const PAGE_HEIGHT = 1123;
+export const PAGE_SIDE_RATIO = 0.335;
