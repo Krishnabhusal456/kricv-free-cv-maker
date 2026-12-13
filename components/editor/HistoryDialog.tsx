@@ -10,6 +10,7 @@ import {
   deleteHistoryEntry,
   HISTORY_LIMIT,
   readHistory,
+  recordSnapshot,
   type HistoryEntry,
 } from "@/lib/history";
 import type { ResumeDocument } from "@/lib/types";
@@ -74,6 +75,9 @@ export function HistoryDialog({
           ...entry.document,
           personal: { ...entry.document.personal, photo: current.personal.photo },
         };
+    // Keep the state being replaced, even if the last autosave checkpoint was
+    // a few minutes old. Restore is also undoable from the editor toolbar.
+    recordSnapshot(recordId, current, { force: true });
     onRestore(restored);
     onNotify(`Restored the version from ${formatSaved(entry.savedAt).toLowerCase()}`);
     onClose();
@@ -88,7 +92,7 @@ export function HistoryDialog({
       open={open}
       onClose={onClose}
       title="Version history"
-      description={`Autosaved checkpoints for this CV, up to ${HISTORY_LIMIT} per resume.`}
+      description={`Autosaved checkpoints for this CV, up to ${HISTORY_LIMIT} per resume. Restoring keeps a checkpoint of the version you replace.`}
       icon={<History className="size-[18px]" strokeWidth={1.8} />}
       className="max-w-lg"
       footer={

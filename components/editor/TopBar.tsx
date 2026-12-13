@@ -12,12 +12,15 @@ import {
   FilePlus2,
   Files,
   FileText,
+  HardDriveDownload,
   History,
   Loader2,
   Mail,
   MoreHorizontal,
+  Redo2,
   Share2,
   Sparkles,
+  Undo2,
   Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -125,46 +128,69 @@ function MenuItem({
   );
 }
 
+function savedAgo(lastSavedAt: number, now: number): string {
+  const diff = Math.max(0, now - lastSavedAt);
+  if (diff < 60_000) return "Saved just now";
+  if (diff < 3_600_000) return `Saved ${Math.max(1, Math.round(diff / 60_000))}m ago`;
+  if (diff < 86_400_000) return `Saved ${Math.round(diff / 3_600_000)}h ago`;
+  return `Saved ${new Date(lastSavedAt).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  })}`;
+}
+
 function SaveIndicator({
   state,
+  lastSavedAt,
   onSave,
 }: {
   state: SaveState;
+  lastSavedAt: number | null;
   onSave: () => void;
 }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (state !== "saved") return;
+    const interval = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(interval);
+  }, [state]);
+
   const label =
     state === "saving"
       ? "Saving…"
       : state === "error"
         ? "Save failed"
         : state === "saved"
-          ? "Saved"
+          ? lastSavedAt
+            ? savedAgo(lastSavedAt, now)
+            : "Saved"
           : "Autosave";
 
   return (
     <button
       type="button"
       onClick={onSave}
-      title="Save to this browser"
+      title={label === "Save failed" ? "Could not save — open backup & recovery" : "Saved to this browser. Click to save now."}
       className={cn(
-        "group flex h-8 items-center gap-1.5 rounded-lg px-2 text-[11.5px] font-medium transition-colors",
+        "group flex h-8 max-w-[150px] items-center gap-1.5 rounded-lg px-2 text-[11.5px] font-medium transition-colors sm:max-w-none",
         state === "error"
           ? "text-[#b91c1c] hover:bg-[#fef2f2]"
           : "text-muted hover:bg-[#f1f5f9] hover:text-ink-soft",
       )}
     >
       {state === "saving" ? (
-        <Loader2 className="size-3.5 animate-spin" strokeWidth={2} />
+        <Loader2 className="size-3.5 shrink-0 animate-spin" strokeWidth={2} />
       ) : state === "error" ? (
-        <AlertCircle className="size-3.5" strokeWidth={2} />
+        <AlertCircle className="size-3.5 shrink-0" strokeWidth={2} />
       ) : state === "saved" ? (
-        <span className="flex size-3.5 items-center justify-center rounded-full bg-[#dcfce7] text-[#15803d]">
+        <span className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-[#dcfce7] text-[#15803d]">
           <Check className="size-2.5" strokeWidth={2.8} />
         </span>
       ) : (
-        <span className="size-1.5 rounded-full bg-[#cbd5e1]" />
+        <span className="size-1.5 shrink-0 rounded-full bg-[#cbd5e1]" />
       )}
-      <span className="hidden sm:inline">{label}</span>
+      <span className="hidden truncate sm:inline">{label}</span>
     </button>
   );
 }
@@ -174,9 +200,15 @@ export function TopBar({
   recordName,
   recordCount,
   saveState,
+  lastSavedAt,
+  undoCount,
+  redoCount,
   exporting,
   onOpenLibrary,
   onOpenHistory,
+  onOpenBackup,
+  onUndo,
+  onRedo,
   onSave,
   onShare,
   onExportPdf,
@@ -190,9 +222,15 @@ export function TopBar({
   recordName: string;
   recordCount: number;
   saveState: SaveState;
+  lastSavedAt: number | null;
+  undoCount: number;
+  redoCount: number;
   exporting: boolean;
   onOpenLibrary: () => void;
   onOpenHistory: () => void;
+  onOpenBackup: () => void;
+  onUndo: () => void;
+  onRedo: () => void;
   onSave: () => void;
   onShare: () => void;
   onExportPdf: () => void;
@@ -247,7 +285,32 @@ export function TopBar({
           </span>
         </div>
 
-        <SaveIndicator state={saveState} onSave={onSave} />
+        <SaveIndicator state={saveState} lastSavedAt={lastSavedAt} onSave={onSave} />
+
+        <span className="hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
+
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={undoCount === 0}
+            title="Undo (Ctrl+Z)"
+            aria-label="Undo last change"
+            className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-[#f1f5f9] hover:text-ink-soft focus-visible:ring-2 focus-visible:ring-rust/30 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
+          >
+            <Undo2 className="size-4" strokeWidth={1.9} />
+          </button>
+          <button
+            type="button"
+            onClick={onRedo}
+            disabled={redoCount === 0}
+            title="Redo (Ctrl+Shift+Z)"
+            aria-label="Redo last change"
+            className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-[#f1f5f9] hover:text-ink-soft focus-visible:ring-2 focus-visible:ring-rust/30 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
+          >
+            <Redo2 className="size-4" strokeWidth={1.9} />
+          </button>
+        </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -282,6 +345,15 @@ export function TopBar({
                 onClick={() => {
                   close();
                   onOpenHistory();
+                }}
+              />
+              <MenuItem
+                icon={<HardDriveDownload className="size-3.5" strokeWidth={1.8} />}
+                label="Backup & recovery"
+                description="Automatic file backup and all-CV export"
+                onClick={() => {
+                  close();
+                  onOpenBackup();
                 }}
               />
               <div className="mx-2 my-1.5 border-t border-line" />
@@ -397,7 +469,7 @@ export function TopBar({
           variant="primary"
           onClick={onShare}
           className="h-8 gap-1.5 px-2.5 sm:h-9 sm:px-3.5"
-          aria-label="Share resume"
+          aria-label="Share a local snapshot"
         >
           <Share2 className="size-3.5" strokeWidth={1.9} />
           <span className="hidden sm:inline">Share</span>

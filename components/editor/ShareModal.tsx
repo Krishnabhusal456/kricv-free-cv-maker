@@ -96,13 +96,13 @@ export function ShareModal({
       const didCopy = await copyText(url);
       if (didCopy) {
         setCopied(true);
-        onNotify("Share link copied to clipboard");
+        onNotify("Snapshot link copied to clipboard");
       } else {
         setError("Your link is ready below. Select it and copy manually.");
       }
     } catch {
       previewWindow?.close();
-      onNotify("Could not create a share link. Please try again.", "error");
+      onNotify("Could not create a snapshot link. Please try again.", "error");
     } finally {
       setBusy(null);
     }
@@ -113,7 +113,7 @@ export function ShareModal({
     const didCopy = await copyText(link);
     if (didCopy) {
       setCopied(true);
-      onNotify("Share link copied to clipboard");
+      onNotify("Snapshot link copied to clipboard");
     } else {
       setError("Copying was blocked. Select and copy the link manually.");
     }
@@ -125,8 +125,8 @@ export function ShareModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Share your resume"
-      description="Create a clean, read-only page anyone can open."
+      title="Share a local snapshot"
+      description="Create a read-only copy without uploading your CV."
       icon={<Link2 className="size-[18px]" strokeWidth={1.8} />}
       className="sm:max-w-xl"
       footer={
@@ -159,7 +159,7 @@ export function ShareModal({
             ) : (
               <Copy className="size-3.5" strokeWidth={1.9} />
             )}
-            {busy === "copy" ? "Creating…" : copied ? "Copy again" : "Publish & copy"}
+            {busy === "copy" ? "Creating…" : copied ? "Copy again" : "Copy link"}
           </Button>
         </>
       }
@@ -179,13 +179,13 @@ export function ShareModal({
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#f0fdf4] px-2 py-1 text-[9px] font-semibold tracking-[0.05em] text-[#15803d] uppercase">
             <EyeOff className="size-2.5" strokeWidth={2.1} />
-            Read only
+            Local snapshot
           </span>
         </div>
 
         <div>
           <label htmlFor="share-slug" className="field-label">
-            Public link handle
+            Snapshot handle
           </label>
           <div
             className={cn(
@@ -219,8 +219,9 @@ export function ShareModal({
             />
           </div>
           <p className="mt-1.5 text-[10px] leading-relaxed text-[#64748b]">
-            Use lowercase letters, numbers, and dashes. The preview at{" "}
-            <span className="font-mono text-[#475569]">/cv/{cleanSlug}</span> is read-only.
+            Use lowercase letters, numbers, and dashes. The clean{" "}
+            <span className="font-mono text-[#475569]">/cv/{cleanSlug}</span> address resolves only in
+            this browser. The portable link carries your CV data in the URL and opens anywhere.
           </p>
         </div>
 
@@ -228,11 +229,11 @@ export function ShareModal({
           <div className="flex items-start gap-2.5">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#15803d]" strokeWidth={1.8} />
             <div>
-              <p className="text-[11px] font-semibold text-ink">Private by design</p>
+              <p className="text-[11px] font-semibold text-ink">No server. No upload.</p>
               <p className="mt-1 text-[10.5px] leading-relaxed text-[#64748b]">
-                The link embeds a compressed snapshot of your CV, so it opens on any device.
-                Anyone with the link can view it — nobody can edit it. Nothing is uploaded to a
-                server.
+                The portable link embeds a compressed copy of your CV in the URL, so it opens on any
+                device. Anyone who receives it can read the CV — treat it like the document itself.
+                Private share links with automatic expiry are coming soon.
               </p>
             </div>
           </div>
@@ -250,7 +251,8 @@ export function ShareModal({
                   {origin}/cv/{cleanSlug}
                 </p>
                 <p className="mt-1 text-[10px] leading-relaxed text-[#64748b]">
-                  It includes your latest design and content. Re-publish after making changes.
+                  It includes your latest design and content. Create a fresh snapshot after making
+                  changes.
                 </p>
                 <details className="group mt-2">
                   <summary className="w-fit cursor-pointer list-none text-[10px] font-medium text-[#15803d] underline-offset-2 hover:underline">
@@ -262,7 +264,7 @@ export function ShareModal({
                     rows={3}
                     onFocus={(event) => event.currentTarget.select()}
                     className="mt-1.5 w-full resize-none rounded-md border border-[#bbf7d0] bg-white/80 p-2 font-mono text-[9px] leading-relaxed text-[#475569] outline-none focus:border-[#86efac]"
-                    aria-label="Portable share link"
+                    aria-label="Portable snapshot link"
                   />
                 </details>
               </div>

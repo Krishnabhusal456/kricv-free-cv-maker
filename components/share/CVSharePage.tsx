@@ -166,7 +166,7 @@ export function CVSharePage({ slug }: { slug: string }) {
                 This resume isn&apos;t here.
               </h1>
               <p className="mx-auto mt-3 max-w-sm text-[12.5px] leading-relaxed text-muted">
-                The link may be incomplete, or this CV was never published in this browser. Ask the
+                The link may be incomplete, or this CV is not saved as a local snapshot in this browser. Ask the
                 owner for a fresh link — or start your own.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-2">

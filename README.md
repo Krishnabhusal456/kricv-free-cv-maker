@@ -4,13 +4,14 @@
 
 A private, local-first CV builder for the browser. KriCV pairs thirty-one
 editorial templates with a measured A4 preview, live design controls, fifteen
-typefaces, ATS keyword matching, version history, multi-CV management, and PDF,
-Word, and JSON export — with no account, no backend, and no AI service in the
-loop.
+typefaces, ATS keyword matching, version history, undo/redo, multi-CV management,
+optional automatic file backups, and PDF, Word, and JSON export — with no
+account, no backend, and no AI service in the loop.
 
 Everything you type stays in `localStorage` on your own machine. The only time
-data leaves the browser is when you choose to download a file or copy a share
-link.
+data leaves the browser is when you choose to download a file, connect a backup
+file you control, or copy a local snapshot link. Private, expiring share links
+are not available yet.
 
 ---
 
@@ -33,13 +34,23 @@ Open [http://localhost:3000](http://localhost:3000) for the homepage, then choos
 | --- | --- |
 | `/` | Marketing homepage with templates, features, and FAQ |
 | `/editor` | The full local-first CV editor |
-| `/cv/[username]` | Read-only published or portable share page |
+| `/cover-letter` | Guided local-first cover-letter maker |
+| `/privacy` | Plain-English privacy and data-handling page |
+| `/terms` | Plain-English terms for using the app |
+| `/about` | Product principles and design approach |
+| `/data-and-backups` | Where data lives, backups, undo, and recovery |
+| `/cv/[username]` | Read-only local or portable snapshot page (private hosted links coming later) |
 
 ```bash
 npm run typecheck   # TypeScript, no emit
+npm test            # storage, history, undo, and backup unit tests
 npm run build       # production build
 npm start           # serve the production build
 ```
+
+Before deploying, set `NEXT_PUBLIC_SITE_URL` to the public origin (for example,
+`https://kricv.example`) so canonical, Open Graph, and Twitter image URLs resolve
+correctly. It defaults to `http://localhost:3000` for local use.
 
 ---
 
@@ -48,9 +59,10 @@ npm start           # serve the production build
 ### Thirty-one templates, ten categories
 
 Every template is a real, data-driven layout rendered from the same document
-model — not a screenshot or a static HTML file. The gallery shows live
-thumbnails of the current CV in each template, with category filters and
-name search.
+model — not a screenshot or a static HTML file. The editor gallery shows live
+thumbnails of the current CV in each template, with category filters and name
+search. The marketing homepage uses pre-rendered thumbnails instead, so it does
+not ship the CV renderer to every visitor.
 
 | Template | Category | Character |
 | --- | --- | --- |
@@ -153,12 +165,38 @@ and shows a match score with matched and missing terms. One click adds a missing
 term to your skills section. The score is a prompting aid, not a guarantee —
 only claim language you can honestly support.
 
-### Version history
+### Version history and undo
 
 Autosaves create checkpoints in the current browser. Open the overflow menu and
-choose **Version history** to preview, restore, delete, or clear checkpoints. Up to fifteen versions are kept per CV, snapshots taken close
-together are coalesced, and profile photos are excluded from history to protect
-the storage quota.
+choose **Version history** to preview, restore, delete, or clear checkpoints. Up
+to fifteen versions are kept per CV, snapshots taken close together are
+coalesced, and profile photos are excluded from history to protect the storage
+quota. Restoring a checkpoint first saves the version being replaced, so the
+restore itself can be undone.
+
+The editor toolbar shows the last save time and offers document-level undo and
+redo. Typing within an 800 ms window is grouped into one step; structural
+changes such as adding a section or switching a template start a new step
+immediately. Text fields keep their native undo while focused; the toolbar and
+<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>
+operate on the document.
+
+### Backups and recovery
+
+- **Single-CV JSON** — an active-CV backup from the Export menu.
+- **All-CV JSON** — the whole library, including every record and its design
+  settings, from **Backup & recovery** or the overflow menu.
+- **Import** — both formats are detected automatically. Imports are added as new
+  CVs, never overwriting the open one.
+- **Automatic file backup** — in desktop Chrome and Edge, connect a JSON file
+  and KriCV writes the library after local autosaves. The browser grants file
+  permission; nothing is uploaded. Safari and Firefox keep the manual downloads.
+- **Reminders** — a quiet banner appears after a week without a backup, or two
+  weeks after the last one. “Not now” hides it for three days.
+- **Failure handling** — a full quota shows a banner with download, free-history,
+  and retry actions. Unreadable saved data is preserved under a separate local
+  key before a sample CV opens, and the raw copy can be downloaded for
+  inspection.
 
 ### Design controls
 
@@ -191,10 +229,12 @@ The preview is a real A4 page stack, not a scaled screenshot:
 
 - Create a blank CV, duplicate, rename, switch, or delete with confirmation.
 - One sample CV is seeded on first run.
-- The active document is autosaved, and the whole library survives a reload.
+- The active document is autosaved after 550 ms, and the whole library survives
+  a reload with a saved-time indicator.
 - Legacy single-document storage is migrated into the library automatically.
+- Single-CV and whole-library JSON backups can both be imported.
 
-### Export and sharing
+### Export and local snapshots
 
 - **PDF** — opens the browser’s print dialog with A4 print CSS, the same
   paginated pages, and the selected font preloaded. Choose “Save as PDF”.
@@ -202,11 +242,15 @@ The preview is a real A4 page stack, not a scaled screenshot:
   with a single-column, ATS-friendly structure, the selected font name, rich
   bold/italic/underline runs, real hyperlinks, and native bullet and numbered
   lists.
-- **JSON** — a complete, re-importable backup of the active CV.
-- **Share** — publishes a read-only snapshot and offers two links:
+- **JSON** — a complete, re-importable backup of the active CV, plus a
+  whole-library backup from Backup & recovery.
+- **Snapshot** — creates a read-only preview without uploading anything:
   - a portable link with gzip-compressed document data in the URL hash, which
-    works on another device;
-  - a clean link that resolves from the published snapshot in this browser.
+    opens on another device but should be treated like the CV itself;
+  - a clean link that resolves only from the local snapshot in this browser.
+- Private share links with automatic expiry are **coming soon**. Until then,
+  the landing page, FAQ, and privacy page do not claim that hosted sharing is
+  available.
 - The `/cv/[username]` page renders a read-only version with the same template
   and pagination, and prints cleanly.
 
@@ -224,14 +268,23 @@ template gallery, font picker, dialogs, and export menus are all responsive.
 app/
   page.tsx                 marketing homepage
   editor/page.tsx          editor entry
-  cv/[username]/page.tsx   read-only share page
-  layout.tsx               fonts + metadata
+  cover-letter/page.tsx    cover-letter maker entry
+  privacy/page.tsx         privacy page
+  terms/page.tsx           terms page
+  about/page.tsx           product principles
+  data-and-backups/page.tsx local data and backup guide
+  cv/[username]/page.tsx   read-only snapshot page
+  og/route.tsx             generated Open Graph image
+  layout.tsx               fonts, metadata, and social cards
+assets/
+  templates/               pre-rendered homepage template thumbnails
+  og/                      font used by the generated social card
 components/
-  home/                    homepage template preview wrapper
-  site/                    shared brand lockup
+  home/                    homepage thumbnails, ATS mock, and social proof
+  site/                    shared header, footer, brand, and info-page shell
   editor/                  editor shell, panels, font picker, dialogs
   preview/                 blocks, pages, pagination, shared styles
-  share/                   read-only CV renderer
+  share/                   read-only CV snapshot renderer
   ui/                      buttons, fields, modal, toast
 lib/
   types.ts                 one document model
@@ -239,11 +292,19 @@ lib/
   fonts.ts                 15-family registry and legacy migration
   sections.ts              per-section editor metadata
   templates.ts             template rendering metadata
-  storage.ts               normalization, library, published snapshots
+  template-thumbnails.ts   static image imports for the homepage
+  metadata.ts              canonical URL and Open Graph helpers
+  og-image.tsx             server-rendered 1200×630 social card
+  storage.ts               normalization, library, snapshots, quota/corruption handling
+  history.ts               coalesced checkpoints and pruning
+  undo.ts                  document-level undo/redo stack
+  backup.ts                backup metadata and reminder thresholds
+  file-backup.ts           File System Access API + IndexedDB handle storage
   share.ts                 gzip URL encoding and decoding
   print.ts                 font preloading + print
   export-docx.ts           editable Word output
-  export-json.ts           JSON backup
+  export-json.ts           single-CV and whole-library JSON backup/import
+  social-proof.ts          empty, permission-only testimonial slots
   defaults.ts              sample CV content
 docs/
   reference-analysis.md    research, licensing, design rationale
@@ -265,6 +326,23 @@ Key decisions:
   restricted to `http(s)` and `mailto`.
 - **Bundled web fonts** are self-hosted through Fontsource, so the CV does not
   depend on a third-party font CDN.
+- **Marketing thumbnails are static images**, imported at build time from
+  `assets/templates`. The homepage only preloads the central hero template;
+  the gallery and the two angled side cards load lazily.
+- **Heavy editor links do not prefetch** from the marketing site. This keeps the
+  initial JavaScript bundle focused on the homepage instead of downloading the
+  PDF, Word, and template-editor chunks in the background.
+- **The editor has a no-JavaScript fallback.** If scripts are disabled, a
+  `<noscript>` style hides the app shell and shows a plain explanation with
+  links back to the homepage and the data guide.
+- **A save failure never discards work.** Storage results distinguish a full
+  quota from blocked or unknown storage, the editor keeps the unsaved library in
+  memory, and a banner offers an immediate all-CV download. Unreadable stored
+  JSON is copied to a separate key before any fresh state replaces it.
+- **Automatic file backup is optional and Chromium-only.** It uses the File
+  System Access API and stores only the chosen file handle in IndexedDB. The CV
+  JSON is written to the user's file after each local autosave; no server is
+  involved.
 
 ### Storage keys
 
@@ -274,15 +352,23 @@ Key decisions:
 | `vitae:resume:v1` | Legacy single-document backup, kept in sync |
 | `vitae:history:v1:<recordId>` | Autosaved checkpoints for one CV |
 | `vitae:ats:v1:<recordId>` | Job description saved with the ATS checker |
-| `vitae:published:v1:<slug>` | Read-only share snapshot for this browser |
+| `vitae:published:v1:<slug>` | Read-only local snapshot for this browser |
+| `kricv:backup-meta:v1` | Last backup, reminder dismissal, file-backup setting |
+| `vitae:corrupt-backup:v1:<label>:<timestamp>` | Raw unreadable saved data kept for recovery |
 
-### Share links at a glance
+Automatic file backup stores the chosen file handle in IndexedDB (`kricv-file-backup`)
+so the connection can survive a reload. It never stores CV content there.
 
-- `…/cv/jane-doe#d=z…` — self-contained, portable, can be long.
-- `…/cv/jane-doe` — short, but only resolves where the snapshot was published.
+### Snapshot links at a glance
+
+- `…/cv/jane-doe#d=z…` — self-contained, portable, can be long, and contains the
+  CV data in the URL. Treat it like the document itself.
+- `…/cv/jane-doe` — short, but only resolves from the snapshot saved in this
+  browser.
 
 Photos and long histories make portable URLs larger. If a chat app truncates
-the link, use the downloaded PDF or JSON instead.
+the link, use the downloaded PDF or JSON instead. Private, expiring share links
+are not available yet; do not describe a local snapshot as hosted sharing.
 
 ---
 
@@ -293,7 +379,7 @@ three headless-Chrome suites:
 
 | Suite | Result | Coverage |
 | --- | --- | --- |
-| Flow suite | 39/39 | Editing, sections, templates, design, export, share, pagination, stress CVs, mobile |
+| Flow suite | 39/39 | Editing, sections, templates, design, export, local snapshots, pagination, stress CVs, mobile |
 | Interaction suite | 22/22 | Gallery, filtering, zoom, pager, drag and keyboard reorder, rich text and shortcuts, links, lists, proficiency displays, save, migration |
 | Font suite | 11/11 | All 15 options, preview fonts, persistence, reset, legacy IDs, print/PDF, mobile picker |
 
@@ -302,15 +388,25 @@ that the printed PDF page count matches the preview. The homepage was checked at
 320, 390, 768, 1024, and 1440px with no horizontal overflow; its CTAs and
 template cards route to `/editor`, and the FAQ accordion opens correctly.
 
-A Lighthouse audit of the editor reports **Accessibility 97**, **Best Practices
-100**, and **SEO 100**. The remaining accessibility item is the small inline
-contact links inside the A4 preview, which are rendered at document scale rather
-than as app-sized controls.
+A Lighthouse audit of the homepage and editor reports **Accessibility 100**,
+**Best Practices 100**, and **SEO 100**. On the homepage, pre-rendered template
+thumbnails and disabled editor-route prefetching cut initial JavaScript from
+roughly 1,038 KB to 474 KB decoded and DOM nodes from roughly 1,659 to 579.
+The seven static thumbnails add about 194 KB of images, but the prefetch saving
+keeps total transfer close to the old live-preview baseline. The `/editor`
+no-JavaScript fallback was also checked with scripts disabled in headless
+Chrome.
 
 ```bash
 npm run typecheck
+npm test
 npm run build
 ```
+
+The unit suite uses `node:test` through `tsx` and covers storage normalization,
+quota detection, corrupt-data preservation, legacy migration, whole-library
+backup round-trips, history coalescing and pruning, undo/redo stack behaviour,
+backup reminder thresholds, and metadata normalization.
 
 ---
 
@@ -328,12 +424,21 @@ npm run build
 - **Office fonts depend on the machine.** Calibri, Arial, Helvetica, Georgia,
   Garamond, Cambria, Times New Roman, Verdana, and Trebuchet MS are requested
   from the operating system; fallbacks keep the layout usable when absent.
-- **Published share links are local.** A clean `/cv/slug` link only works in the
-  browser that published it. Use the portable hash link to move a CV between
-  devices.
+- **Snapshot links are local or portable, not hosted.** A clean `/cv/slug` link
+  only works in the browser that saved the snapshot. A portable hash link moves
+  a CV between devices, but it contains the CV data in the URL and is not a
+  private share service. Private, expiring links are planned.
 - **Storage is per browser and finite.** Clearing site data removes the library,
-  history, and saved job descriptions. Export JSON as a backup. Very large photos
-  are rejected or resized to protect the storage quota.
+  history, backups metadata, and saved job descriptions. Download an all-CV JSON
+  backup before clearing data. Very large photos are rejected or resized to
+  protect the storage quota.
+- **Automatic file backup depends on the browser.** It requires the File System
+  Access API (desktop Chrome and Edge). The browser may ask for permission again
+  after a restart, and the backup file is plain, unencrypted JSON — protect it
+  like the CV itself. Manual JSON downloads work everywhere.
+- **Undo is document-level, not in-field.** While a text field is focused, the
+  browser's native text undo takes precedence. The toolbar and Ctrl+Z outside an
+  input undo the last document step.
 - **ATS matching is a heuristic.** It compares repeated terms from a pasted job
   description with your visible CV text. It does not know synonyms, seniority,
   or recruiter intent, and a high score is not a guarantee of passing an ATS.
@@ -349,7 +454,8 @@ npm run build
 ## Third-party notices
 
 KriCV is built with Next.js, React, dnd-kit, `docx`, Lucide, Tailwind CSS,
-TypeScript, and Fontsource. Reference projects and font licences are recorded in
+TypeScript, and Fontsource. `tsx` runs the Node test files during development.
+Reference projects and font licences are recorded in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Research notes, including
 what was adopted and rejected from each reference repository, are in
 [`docs/reference-analysis.md`](docs/reference-analysis.md).

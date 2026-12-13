@@ -83,6 +83,16 @@ The app shell uses two additional OFL families, not offered as CV choices:
 | Fraunces | `@fontsource-variable/fraunces` | Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces) |
 | JetBrains Mono | `@fontsource-variable/jetbrains-mono` | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) |
 
+### Social card
+
+The generated Open Graph image at `/og` uses a Geist Regular TTF, copied from
+the `next` package’s compiled `@vercel/og` assets. Geist is also licensed under
+the SIL Open Font License 1.1.
+
+| Family | Source | Copyright notice |
+| --- | --- | --- |
+| Geist | `next/dist/compiled/@vercel/og` | Copyright (c) 2023 Vercel, in collaboration with basement.studio |
+
 ### System typefaces (not distributed)
 
 Calibri, Arial, Helvetica, Georgia, Garamond, Cambria, Times New Roman,

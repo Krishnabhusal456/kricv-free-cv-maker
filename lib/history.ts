@@ -49,6 +49,7 @@ export function readHistory(recordId: string): HistoryEntry[] {
 }
 
 function writeHistory(recordId: string, entries: HistoryEntry[]): void {
+  if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(keyFor(recordId), JSON.stringify(entries));
   } catch {
@@ -64,7 +65,11 @@ function writeHistory(recordId: string, entries: HistoryEntry[]): void {
   }
 }
 
-export function recordSnapshot(recordId: string, document: ResumeDocument): void {
+export function recordSnapshot(
+  recordId: string,
+  document: ResumeDocument,
+  options: { force?: boolean; now?: number } = {},
+): void {
   if (typeof window === "undefined" || !recordId) return;
   const snapshot = withoutPhoto(document);
   const serialized = JSON.stringify(snapshot);
@@ -73,13 +78,13 @@ export function recordSnapshot(recordId: string, document: ResumeDocument): void
 
   if (latest && JSON.stringify(latest.document) === serialized) return;
 
-  const now = Date.now();
+  const now = options.now ?? Date.now();
   const latestTime = latest ? new Date(latest.savedAt).getTime() : 0;
 
   // Keep the first checkpoint of a burst of edits. Overwriting it on every
   // autosave would make the newest entry identical to the current document,
   // which defeats the point of being able to restore an earlier state.
-  if (latest && now - latestTime < CLOSE_TOGETHER_MS) return;
+  if (latest && !options.force && now - latestTime < CLOSE_TOGETHER_MS) return;
 
   const next: HistoryEntry[] = [
     { id: uid("history"), savedAt: new Date(now).toISOString(), document: snapshot },
@@ -87,6 +92,19 @@ export function recordSnapshot(recordId: string, document: ResumeDocument): void
   ];
 
   writeHistory(recordId, next.slice(0, MAX_ENTRIES));
+}
+
+/** Keep only the newest `keep` checkpoints and report how many were removed. */
+export function pruneHistory(recordId: string, keep = 5): number {
+  const entries = readHistory(recordId);
+  const limit = Math.max(0, Math.floor(keep));
+  if (entries.length <= limit) return 0;
+  writeHistory(recordId, entries.slice(0, limit));
+  return entries.length - limit;
+}
+
+export function pruneAllHistory(recordIds: string[], keep = 5): number {
+  return recordIds.reduce((removed, recordId) => removed + pruneHistory(recordId, keep), 0);
 }
 
 export function deleteHistoryEntry(recordId: string, entryId: string): HistoryEntry[] {

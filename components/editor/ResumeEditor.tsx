@@ -9,6 +9,8 @@ import { PreviewPane } from "@/components/editor/PreviewPane";
 import { ShareModal } from "@/components/editor/ShareModal";
 import { LibraryDialog } from "@/components/editor/LibraryDialog";
 import { HistoryDialog } from "@/components/editor/HistoryDialog";
+import { BackupDialog } from "@/components/editor/BackupDialog";
+import { EditorBanners } from "@/components/editor/EditorBanners";
 import type {
   EditorActions,
   EditorTab,
@@ -18,13 +20,36 @@ import type {
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Toast, type ToastMessage } from "@/components/ui/Toast";
+import {
+  backupNudgeDue,
+  loadBackupMeta,
+  markBackupCompleted,
+  markNudgeDismissed,
+  saveBackupMeta,
+  type BackupMeta,
+} from "@/lib/backup";
 import { DEFAULT_DESIGN, TEMPLATE_MAP } from "@/lib/constants";
 import { createBlankDocument, DEFAULT_DOCUMENT } from "@/lib/defaults";
 import { DEFAULT_FORMAT, loadFormatSettings, saveFormatSettings } from "@/lib/format";
-import { readJsonFile, downloadJson } from "@/lib/export-json";
-import { recordSnapshot } from "@/lib/history";
+import { downloadJson, downloadLibraryJson, readBackupFile } from "@/lib/export-json";
+import { writeLibraryBackupFile } from "@/lib/file-backup";
+import { pruneAllHistory, recordSnapshot } from "@/lib/history";
 import { printResume } from "@/lib/print";
-import { createRecord, loadLibrary, saveLibrary } from "@/lib/storage";
+import {
+  createRecord,
+  loadLibraryWithStatus,
+  readCorruptBackup,
+  saveLibraryResult,
+  type StorageFailureReason,
+} from "@/lib/storage";
+import {
+  createUndoState,
+  documentStructureChanged,
+  recordUndo,
+  redo as redoState,
+  undo as undoState,
+  type UndoState,
+} from "@/lib/undo";
 import {
   SECTION_PRESETS,
   createEntry,
@@ -43,12 +68,13 @@ import type {
   SectionKind,
   TemplateId,
 } from "@/lib/types";
-import { cn, sanitizeSlug, uid } from "@/lib/utils";
+import { cn, downloadBlob, sanitizeSlug, uid } from "@/lib/utils";
 
 interface ConfirmState {
   title: string;
   description: string;
   confirmLabel: string;
+  canUndo?: boolean;
   onConfirm: () => void;
 }
 
@@ -96,6 +122,16 @@ function createSection(kind: SectionKind, id: string, title: string): ResumeSect
   return { ...base, kind, entries: [createEntry(kind)] };
 }
 
+function saveFailureMessage(reason?: StorageFailureReason): string {
+  if (reason === "quota") {
+    return "Browser storage is full. Download a backup before editing further.";
+  }
+  if (reason === "unavailable") {
+    return "This browser is blocking local storage.";
+  }
+  return "Could not save to this browser's storage.";
+}
+
 export function ResumeEditor() {
   const [library, setLibrary] = useState<ResumeLibrary | null>(null);
   const [ready, setReady] = useState(false);
@@ -108,8 +144,21 @@ export function ResumeEditor() {
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+  const [saveError, setSaveError] = useState<StorageFailureReason | null>(null);
+  const [corruption, setCorruption] = useState<{ key: string | null } | null>(null);
+  const [backupMeta, setBackupMeta] = useState<BackupMeta | null>(null);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [undoCounts, setUndoCounts] = useState({ undo: 0, redo: 0 });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toastTimer = useRef<number | null>(null);
+  const undoRef = useRef<UndoState<ResumeDocument>>(createUndoState());
+  const previousDocumentRef = useRef<ResumeDocument>(DEFAULT_DOCUMENT);
+  const skipUndoRef = useRef(true);
+  const forceUndoRef = useRef(false);
+  const backupMetaRef = useRef<BackupMeta | null>(null);
+  const autoBackupTimer = useRef<number | null>(null);
+  const autoBackupWarned = useRef(false);
 
   const activeRecord = library?.records.find((record) => record.id === library.activeId) ?? null;
   const document = activeRecord?.document ?? DEFAULT_DOCUMENT;
@@ -120,8 +169,31 @@ export function ResumeEditor() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3400);
   }, []);
 
+  const persistBackupMeta = useCallback((next: BackupMeta) => {
+    backupMetaRef.current = next;
+    saveBackupMeta(next);
+    setBackupMeta(next);
+  }, []);
+
+  const syncUndoCounts = useCallback(() => {
+    const { past, future } = undoRef.current;
+    setUndoCounts((current) =>
+      current.undo === past.length && current.redo === future.length
+        ? current
+        : { undo: past.length, redo: future.length },
+    );
+  }, []);
+
+  const resetUndo = useCallback(() => {
+    undoRef.current = createUndoState();
+    skipUndoRef.current = true;
+    forceUndoRef.current = false;
+    syncUndoCounts();
+  }, [syncUndoCounts]);
+
   useEffect(() => {
-    const loaded = loadLibrary();
+    const loadedResult = loadLibraryWithStatus();
+    const loaded = loadedResult.library;
     const requestedParam = new URLSearchParams(window.location.search).get("template");
     const requested =
       requestedParam && Object.prototype.hasOwnProperty.call(TEMPLATE_MAP, requestedParam)
@@ -147,6 +219,23 @@ export function ResumeEditor() {
       const active = loaded.records.find((record) => record.id === loaded.activeId);
       if (active) saveFormatSettings(active.document.format);
     }
+
+    const activeAfter = records.find((record) => record.id === loaded.activeId);
+    setLastSavedAt(
+      changed
+        ? Date.now()
+        : activeAfter
+          ? Date.parse(activeAfter.updatedAt) || Date.now()
+          : Date.now(),
+    );
+    if (loadedResult.recovered) {
+      setCorruption({ key: loadedResult.corruptBackupKey });
+    }
+
+    const meta = loadBackupMeta();
+    backupMetaRef.current = meta;
+    setBackupMeta(meta);
+
     setSaveState("saved");
     setReady(true);
   }, []);
@@ -155,15 +244,45 @@ export function ResumeEditor() {
     if (!ready || !library) return;
     setSaveState("saving");
     const timeout = window.setTimeout(() => {
-      const saved = saveLibrary(library);
-      if (saved) {
-        const active = library.records.find((record) => record.id === library.activeId);
-        if (active) recordSnapshot(active.id, active.document);
+      const result = saveLibraryResult(library);
+      if (!result.ok) {
+        setSaveState("error");
+        setSaveError(result.reason ?? "unknown");
+        return;
       }
-      setSaveState(saved ? "saved" : "error");
+
+      setSaveState("saved");
+      setSaveError(null);
+      setLastSavedAt(Date.now());
+
+      const active = library.records.find((record) => record.id === library.activeId);
+      if (active) recordSnapshot(active.id, active.document);
+
+      if (backupMetaRef.current?.autoBackupEnabled) {
+        if (autoBackupTimer.current) window.clearTimeout(autoBackupTimer.current);
+        autoBackupTimer.current = window.setTimeout(() => {
+          void (async () => {
+            const written = await writeLibraryBackupFile(library);
+            if (written.ok) {
+              persistBackupMeta(markBackupCompleted(backupMetaRef.current ?? loadBackupMeta()));
+            } else if (
+              (written.reason === "permission" || written.reason === "unconfigured") &&
+              !autoBackupWarned.current
+            ) {
+              autoBackupWarned.current = true;
+              notify(
+                written.reason === "permission"
+                  ? "Automatic backup needs file permission. Open Backup & recovery to reconnect."
+                  : "Automatic backup file is missing. Reconnect it in Backup & recovery.",
+                "error",
+              );
+            }
+          })();
+        }, 1800);
+      }
     }, 550);
     return () => window.clearTimeout(timeout);
-  }, [library, ready]);
+  }, [library, ready, notify, persistBackupMeta]);
 
   // One browser-wide format key mirrors the active document. This is what
   // makes the Format settings survive a reload or a CV switch.
@@ -174,14 +293,33 @@ export function ResumeEditor() {
 
   useEffect(() => {
     if (!ready || !library) return;
-    const saveOnExit = () => saveLibrary(library);
+    const saveOnExit = () => saveLibraryResult(library);
     window.addEventListener("pagehide", saveOnExit);
     return () => window.removeEventListener("pagehide", saveOnExit);
   }, [library, ready]);
 
   useEffect(() => {
+    const current = document;
+    const previous = previousDocumentRef.current;
+    previousDocumentRef.current = current;
+    if (!ready || previous === current) return;
+
+    if (skipUndoRef.current) {
+      skipUndoRef.current = false;
+      forceUndoRef.current = false;
+      return;
+    }
+
+    const force = forceUndoRef.current || documentStructureChanged(previous, current);
+    forceUndoRef.current = false;
+    undoRef.current = recordUndo(undoRef.current, previous, { force });
+    syncUndoCounts();
+  }, [document, ready, syncUndoCounts]);
+
+  useEffect(() => {
     return () => {
       if (toastTimer.current) window.clearTimeout(toastTimer.current);
+      if (autoBackupTimer.current) window.clearTimeout(autoBackupTimer.current);
     };
   }, []);
 
@@ -202,24 +340,145 @@ export function ResumeEditor() {
 
   const manualSave = useCallback(() => {
     if (!library) return;
-    const saved = saveLibrary(library);
-    setSaveState(saved ? "saved" : "error");
+    const result = saveLibraryResult(library);
+    if (result.ok) {
+      setSaveState("saved");
+      setSaveError(null);
+      setLastSavedAt(Date.now());
+      const active = library.records.find((record) => record.id === library.activeId);
+      if (active) recordSnapshot(active.id, active.document);
+    } else {
+      setSaveState("error");
+      setSaveError(result.reason ?? "unknown");
+    }
     notify(
-      saved ? "Saved to this browser" : "Could not save to this browser's storage",
-      saved ? "success" : "error",
+      result.ok ? "Saved to this browser" : saveFailureMessage(result.reason),
+      result.ok ? "success" : "error",
     );
   }, [library, notify]);
 
+  const replaceActiveDocument = useCallback((next: ResumeDocument) => {
+    setLibrary((current) => {
+      if (!current) return current;
+      const now = new Date().toISOString();
+      return {
+        ...current,
+        records: current.records.map((record) =>
+          record.id === current.activeId
+            ? { ...record, document: next, updatedAt: now }
+            : record,
+        ),
+      };
+    });
+  }, []);
+
+  const performUndo = useCallback(() => {
+    const result = undoState(undoRef.current, document);
+    if (!result.snapshot) return;
+    undoRef.current = result.state;
+    skipUndoRef.current = true;
+    forceUndoRef.current = false;
+    replaceActiveDocument(result.snapshot);
+    syncUndoCounts();
+    notify("Undid the last change");
+  }, [document, notify, replaceActiveDocument, syncUndoCounts]);
+
+  const performRedo = useCallback(() => {
+    const result = redoState(undoRef.current, document);
+    if (!result.snapshot) return;
+    undoRef.current = result.state;
+    skipUndoRef.current = true;
+    forceUndoRef.current = false;
+    replaceActiveDocument(result.snapshot);
+    syncUndoCounts();
+    notify("Redid the last change");
+  }, [document, notify, replaceActiveDocument, syncUndoCounts]);
+
+  const completeBackup = useCallback(() => {
+    persistBackupMeta(markBackupCompleted(backupMetaRef.current ?? loadBackupMeta()));
+  }, [persistBackupMeta]);
+
+  const handleDownloadAll = useCallback(() => {
+    if (!library) return;
+    downloadLibraryJson(library);
+    completeBackup();
+    notify("All CVs downloaded as one JSON backup");
+  }, [library, completeBackup, notify]);
+
+  const handleFreeHistorySpace = useCallback(() => {
+    if (!library) return;
+    const removed = pruneAllHistory(
+      library.records.map((record) => record.id),
+      5,
+    );
+    const result = saveLibraryResult(library);
+    if (result.ok) {
+      setSaveState("saved");
+      setSaveError(null);
+      setLastSavedAt(Date.now());
+      notify(
+        removed
+          ? `Freed ${removed} old ${removed === 1 ? "checkpoint" : "checkpoints"} and saved`
+          : "Saved successfully",
+      );
+    } else {
+      notify("Still out of space. Download all CVs, then remove a CV or profile photo.", "error");
+    }
+  }, [library, notify]);
+
+  const handleDownloadCorrupt = useCallback(() => {
+    if (!corruption?.key) return;
+    const raw = readCorruptBackup(corruption.key);
+    if (!raw) {
+      notify("The raw copy is no longer in browser storage", "error");
+      return;
+    }
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    downloadBlob(
+      new Blob([raw], { type: "application/json" }),
+      `KriCV_unreadable_backup_${stamp}.json`,
+    );
+    notify("Raw saved data downloaded");
+  }, [corruption, notify]);
+
+  const dismissBackupNudge = useCallback(() => {
+    persistBackupMeta(markNudgeDismissed(backupMetaRef.current ?? loadBackupMeta()));
+  }, [persistBackupMeta]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      const key = event.key.toLowerCase();
+
+      if (key === "s") {
         event.preventDefault();
         manualSave();
+        return;
+      }
+
+      if (key !== "z" && key !== "y") return;
+
+      // Text fields keep their own native undo. Document-level undo works from
+      // the preview, toolbar, or page background.
+      const target = event.target;
+      const editing =
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT");
+      if (editing) return;
+
+      event.preventDefault();
+      if (key === "y" || event.shiftKey) {
+        performRedo();
+      } else {
+        performUndo();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [manualSave]);
+  }, [manualSave, performRedo, performUndo]);
 
   const updatePersonal = (field: keyof PersonalInfo, value: string) => {
     updateDocument((current) => ({
@@ -302,6 +561,7 @@ export function ResumeEditor() {
       description:
         "This section and everything inside it will be deleted from this resume. Your other sections will stay untouched.",
       confirmLabel: "Remove section",
+      canUndo: true,
       onConfirm: () => {
         removeSectionNow(sectionId);
         setConfirm(null);
@@ -378,6 +638,7 @@ export function ResumeEditor() {
   };
 
   const resetDesign = () => {
+    forceUndoRef.current = true;
     updateDesign({ ...DEFAULT_DESIGN });
     notify("Design settings reset");
   };
@@ -389,6 +650,7 @@ export function ResumeEditor() {
   };
 
   const resetFormat = () => {
+    forceUndoRef.current = true;
     saveFormatSettings(DEFAULT_FORMAT);
     updateDocument((current) => ({ ...current, format: { ...DEFAULT_FORMAT } }));
     notify("Format settings reset");
@@ -473,12 +735,14 @@ export function ResumeEditor() {
   };
 
   const restoreHistory = (snapshot: ResumeDocument) => {
+    forceUndoRef.current = true;
     updateDocument(() => snapshot);
     setActiveTab("content");
     setMobileView("edit");
   };
 
   const switchRecord = (id: string) => {
+    resetUndo();
     setLibrary((current) => (current ? { ...current, activeId: id } : current));
     setActiveTab("content");
     setMobileView("edit");
@@ -493,6 +757,7 @@ export function ResumeEditor() {
       );
       return { activeId: record.id, records: [record, ...current.records] };
     });
+    resetUndo();
     setLibraryOpen(false);
     setActiveTab("content");
     setMobileView("edit");
@@ -508,6 +773,7 @@ export function ResumeEditor() {
       );
       return { activeId: record.id, records: [record, ...current.records] };
     });
+    resetUndo();
     setLibraryOpen(false);
     setActiveTab("content");
     setMobileView("edit");
@@ -528,6 +794,7 @@ export function ResumeEditor() {
       records.splice(index + 1, 0, copy);
       return { activeId: copy.id, records };
     });
+    resetUndo();
     setLibraryOpen(false);
     setActiveTab("content");
     setMobileView("edit");
@@ -563,6 +830,7 @@ export function ResumeEditor() {
       description:
         "This CV and its design settings will be removed from this browser. Your other CVs will stay untouched.",
       confirmLabel: "Delete CV",
+      canUndo: false,
       onConfirm: () => {
         setLibrary((current) => {
           if (!current) return current;
@@ -573,6 +841,7 @@ export function ResumeEditor() {
             records,
           };
         });
+        resetUndo();
         setConfirm(null);
         setActiveTab("content");
         setMobileView("edit");
@@ -588,20 +857,51 @@ export function ResumeEditor() {
     event.target.value = "";
     if (!file) return;
 
-    const imported = await readJsonFile(file);
+    const imported = await readBackupFile(file);
     if (!imported) {
       notify("That file doesn't look like a KriCV JSON backup", "error");
+      return;
+    }
+
+    if (imported.kind === "library") {
+      const count = imported.library.records.length;
+      setLibrary((current) => {
+        if (!current) return current;
+        const taken = current.records.slice();
+        const ordered = [
+          ...imported.library.records.filter(
+            (record) => record.id === imported.library.activeId,
+          ),
+          ...imported.library.records.filter(
+            (record) => record.id !== imported.library.activeId,
+          ),
+        ];
+        const additions = ordered.map((source) => {
+          const record = createRecord(source.document, uniqueRecordName(taken, source.name));
+          taken.push(record);
+          return record;
+        });
+        return {
+          activeId: additions[0]?.id ?? current.activeId,
+          records: [...additions, ...current.records],
+        };
+      });
+      resetUndo();
+      setActiveTab("content");
+      setMobileView("edit");
+      notify(count === 1 ? "Imported 1 CV" : `Imported ${count} CVs`);
       return;
     }
 
     setLibrary((current) => {
       if (!current) return current;
       const record = createRecord(
-        { ...imported, format: { ...document.format } },
+        { ...imported.document, format: { ...document.format } },
         uniqueRecordName(current.records, "Imported CV"),
       );
       return { activeId: record.id, records: [record, ...current.records] };
     });
+    resetUndo();
     setActiveTab("content");
     setMobileView("edit");
     notify("Imported as a new CV");
@@ -609,6 +909,7 @@ export function ResumeEditor() {
 
   const handleExportJson = () => {
     downloadJson(document);
+    completeBackup();
     notify("JSON backup downloaded");
   };
 
@@ -689,9 +990,15 @@ export function ResumeEditor() {
           recordName={activeRecord.name}
           recordCount={library.records.length}
           saveState={saveState}
+          lastSavedAt={lastSavedAt}
+          undoCount={undoCounts.undo}
+          redoCount={undoCounts.redo}
           exporting={exporting}
           onOpenLibrary={() => setLibraryOpen(true)}
           onOpenHistory={() => setHistoryOpen(true)}
+          onOpenBackup={() => setBackupOpen(true)}
+          onUndo={performUndo}
+          onRedo={performRedo}
           onSave={manualSave}
           onShare={() => setShareOpen(true)}
           onExportPdf={handleExportPdf}
@@ -700,6 +1007,22 @@ export function ResumeEditor() {
           onNewResume={createNewRecord}
           onLoadSample={addSampleRecord}
           onImport={handleImportClick}
+        />
+
+        <EditorBanners
+          saveError={saveError}
+          corruption={corruption !== null}
+          corruptBackupKey={corruption?.key ?? null}
+          backupDue={backupMeta ? backupNudgeDue(backupMeta) : false}
+          hasBackup={Boolean(backupMeta?.lastBackupAt)}
+          onRetrySave={manualSave}
+          onDownloadAll={handleDownloadAll}
+          onFreeHistory={handleFreeHistorySpace}
+          onDownloadCorrupt={handleDownloadCorrupt}
+          onDismissCorruption={() => setCorruption(null)}
+          onDownloadBackup={handleExportJson}
+          onOpenBackup={() => setBackupOpen(true)}
+          onDismissNudge={dismissBackupNudge}
         />
 
         <main className="flex min-h-0 flex-1">
@@ -718,7 +1041,7 @@ export function ResumeEditor() {
           <PreviewPane document={document} mobileView={mobileView} />
         </main>
 
-        {!shareOpen && !confirm && !libraryOpen && (
+        {!shareOpen && !confirm && !libraryOpen && !historyOpen && !backupOpen && (
           <div className="no-print pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center lg:hidden">
             <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10 bg-[#0f172a]/95 p-1 shadow-[0_16px_45px_-15px_rgba(15,23,42,0.55)] backdrop-blur-sm">
               <button
@@ -770,6 +1093,22 @@ export function ResumeEditor() {
           onNotify={notify}
         />
 
+        {backupMeta && (
+          <BackupDialog
+            open={backupOpen}
+            onClose={() => {
+              setBackupOpen(false);
+              autoBackupWarned.current = false;
+            }}
+            library={library}
+            meta={backupMeta}
+            onMetaChange={persistBackupMeta}
+            onDownloadActive={handleExportJson}
+            onDownloadAll={handleDownloadAll}
+            onNotify={notify}
+          />
+        )}
+
         <LibraryDialog
           open={libraryOpen}
           onClose={() => setLibraryOpen(false)}
@@ -809,8 +1148,9 @@ export function ResumeEditor() {
             <div className="flex items-start gap-2.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3 py-2.5">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[#b45309]" strokeWidth={1.9} />
               <p className="text-[10.5px] leading-relaxed text-[#92400e]">
-                This action can&apos;t be undone. If you&apos;d like a safety net, download a JSON
-                backup from the Export menu first.
+                {confirm?.canUndo
+                  ? "You can undo this with the undo button or Ctrl+Z. For a full safety net, download a JSON backup from the Export menu first."
+                  : "Deleting a whole CV can't be undone. If you'd like a safety net, download a JSON backup from the Export menu first."}
               </p>
             </div>
           </div>

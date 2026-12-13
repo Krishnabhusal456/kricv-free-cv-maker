@@ -28,7 +28,7 @@ export function Brand({
           KriCV
         </span>
         {showTagline && (
-          <span className="hidden text-[9px] font-semibold tracking-[0.17em] text-[#64748b] uppercase sm:inline">
+          <span className="hidden text-[9px] font-semibold tracking-[0.17em] text-muted uppercase sm:inline">
             Free CV maker
           </span>
         )}

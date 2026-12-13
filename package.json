@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/storage.test.ts tests/history.test.ts tests/undo.test.ts tests/backup.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -21,8 +22,10 @@
     "@fontsource-variable/roboto": "^5.3.1",
     "@fontsource/lato": "^5.3.1",
     "docx": "^9.16.2",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.88.0",
     "next": "16.5.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -32,6 +35,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   }
 }

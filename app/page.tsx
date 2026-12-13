@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  ArrowUpRight,
   Check,
   Download,
   Eye,
@@ -16,19 +14,24 @@ import {
   Type,
   type LucideIcon,
 } from "lucide-react";
-import { TemplatePreview } from "@/components/home/TemplatePreview";
-import { Brand } from "@/components/site/Brand";
+import { AtsMock } from "@/components/home/AtsMock";
+import { SocialProof } from "@/components/home/SocialProof";
+import { TemplateThumbnailImage } from "@/components/home/TemplateThumbnailImage";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteHeader } from "@/components/site/SiteHeader";
 import { PALETTES, TEMPLATE_MAP, TEMPLATES } from "@/lib/constants";
+import { COVER_LETTER_TEMPLATES } from "@/lib/cover-letter";
+import { pageMetadata } from "@/lib/metadata";
 import type { TemplateId } from "@/lib/types";
 
 const TEMPLATE_COUNT = TEMPLATES.length;
 const PALETTE_COUNT = PALETTES.length;
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "KriCV — Free CV Maker",
   description: `Build a clean, recruiter-ready CV in minutes. ${TEMPLATE_COUNT} polished templates, a true A4 preview, ATS keyword checks, and PDF or Word export — free, private, and without an account.`,
-  alternates: { canonical: "/" },
-};
+  path: "/",
+});
 
 const FEATURED_TEMPLATES: TemplateId[] = [
   "classic-pro",
@@ -72,8 +75,8 @@ const FEATURES: Array<{ icon: LucideIcon; title: string; body: string }> = [
   },
   {
     icon: History,
-    title: "History and sharing",
-    body: "Restore an earlier draft whenever you need it, or publish a read-only link for a second pair of eyes.",
+    title: "Version history",
+    body: "Every autosave is kept in this browser. Open version history to compare an earlier draft and restore it in one click.",
   },
 ];
 
@@ -101,7 +104,12 @@ const FAQS = [
   {
     question: "Where is my CV data stored?",
     answer:
-      "In your browser’s local storage on this device. It is never sent to a server unless you choose to publish a share link. Clearing site data removes it, so keep a JSON backup if you need one.",
+      "In this browser’s local storage on this device. It is never sent to a server. Clearing site data deletes it, so download a JSON backup if you need one.",
+  },
+  {
+    question: "Can I share my CV with a link?",
+    answer:
+      "Not yet. Private share links that expire automatically are coming soon. For now, download the PDF or Word file and send it directly. The editor can create a local snapshot link for preview, but that link carries your CV data and is not a private hosting service.",
   },
   {
     question: "Can I change the design after writing?",
@@ -131,50 +139,7 @@ export default function HomePage() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-line/80 bg-canvas/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 w-full max-w-[1160px] items-center justify-between gap-4 px-4 sm:px-6">
-          <Brand />
-          <nav aria-label="Main" className="hidden items-center gap-7 md:flex">
-            <a
-              href="#templates"
-              className="text-[12.5px] font-medium text-[#475569] transition-colors hover:text-ink"
-            >
-              Templates
-            </a>
-            <a
-              href="#features"
-              className="text-[12.5px] font-medium text-[#475569] transition-colors hover:text-ink"
-            >
-              Features
-            </a>
-            <a
-              href="#how-it-works"
-              className="text-[12.5px] font-medium text-[#475569] transition-colors hover:text-ink"
-            >
-              How it works
-            </a>
-            <Link
-              href="/cover-letter"
-              className="text-[12.5px] font-medium text-[#475569] transition-colors hover:text-ink"
-            >
-              Cover letters
-            </Link>
-            <a
-              href="#faq"
-              className="text-[12.5px] font-medium text-[#475569] transition-colors hover:text-ink"
-            >
-              FAQ
-            </a>
-          </nav>
-          <Link
-            href="/editor"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-ink px-3.5 text-[12.5px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.18)] transition-colors hover:bg-[#1e293b] focus-visible:ring-2 focus-visible:ring-rust/35 focus-visible:ring-offset-2 focus-visible:outline-none"
-          >
-            Open editor
-            <ArrowUpRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
-          </Link>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main id="main">
         <section className="relative isolate overflow-hidden" aria-labelledby="hero-title">
@@ -212,6 +177,7 @@ export default function HomePage() {
               <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
                 <Link
                   href="/editor"
+                  prefetch={false}
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-ink px-5 text-[13px] font-semibold text-white shadow-[0_10px_25px_-14px_rgba(15,23,42,0.55)] transition-colors hover:bg-[#1e293b] focus-visible:ring-2 focus-visible:ring-rust/35 focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                   Start building for free
@@ -233,23 +199,27 @@ export default function HomePage() {
                   </li>
                 ))}
               </ul>
+              <p className="mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#475569]">
+                <LockKeyhole className="size-3.5 text-moss" strokeWidth={2} aria-hidden="true" />
+                No account. No upload. Your CV never leaves your browser.
+              </p>
             </div>
 
             <div className="relative mx-auto w-full max-w-[460px]" aria-hidden="true" inert>
               <div className="relative h-[420px] sm:h-[500px] lg:h-[520px]">
                 <div className="absolute top-10 left-0 w-[45%] -rotate-[7deg] rounded-xl border border-white/80 bg-white p-1.5 shadow-[0_30px_60px_-35px_rgba(15,23,42,0.35)]">
-                  <div className="aspect-[210/297] overflow-hidden rounded-lg border border-line/70">
-                    <TemplatePreview id="creative" />
+                  <div className="relative aspect-[210/297] overflow-hidden rounded-lg border border-line/70 bg-[#eef2f7]">
+                    <TemplateThumbnailImage id="creative" sizes="(min-width: 640px) 210px, 42vw" />
                   </div>
                 </div>
                 <div className="absolute top-16 right-0 w-[45%] rotate-[6deg] rounded-xl border border-white/80 bg-white p-1.5 shadow-[0_30px_60px_-35px_rgba(15,23,42,0.35)]">
-                  <div className="aspect-[210/297] overflow-hidden rounded-lg border border-line/70">
-                    <TemplatePreview id="classic" />
+                  <div className="relative aspect-[210/297] overflow-hidden rounded-lg border border-line/70 bg-[#eef2f7]">
+                    <TemplateThumbnailImage id="classic" sizes="(min-width: 640px) 210px, 42vw" />
                   </div>
                 </div>
                 <div className="absolute top-1/2 left-1/2 z-20 w-[70%] -translate-x-1/2 -translate-y-1/2 rotate-[1deg] rounded-2xl border border-white bg-white p-2 shadow-[0_45px_90px_-35px_rgba(15,23,42,0.38),0_0_0_1px_rgba(15,23,42,0.06)]">
-                  <div className="aspect-[210/297] overflow-hidden rounded-xl border border-line/70">
-                    <TemplatePreview id="modern" />
+                  <div className="relative aspect-[210/297] overflow-hidden rounded-xl border border-line/70 bg-[#eef2f7]">
+                    <TemplateThumbnailImage id="modern" sizes="(min-width: 640px) 320px, 64vw" eager preload />
                   </div>
                 </div>
 
@@ -313,14 +283,15 @@ export default function HomePage() {
                   Pair your CV with a cover letter.
                 </h2>
                 <p className="mt-2 max-w-[560px] text-[12px] leading-relaxed text-muted">
-                  A guided five-step letter with five distinct templates, a live A4 preview, local
-                  writing tools, and the same private PDF or Word export. Import your CV details in
-                  one click — no account required.
+                  A guided five-step letter with {COVER_LETTER_TEMPLATES.length} distinct templates,
+                  a live A4 preview, local writing tools, and the same private PDF or Word export.
+                  Import your CV details in one click — no account required.
                 </p>
               </div>
             </div>
             <Link
               href="/cover-letter"
+              prefetch={false}
               className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-ink px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#1e293b] focus-visible:ring-2 focus-visible:ring-rust/35 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               Open cover letter maker
@@ -351,6 +322,7 @@ export default function HomePage() {
               </div>
               <Link
                 href="/editor"
+                prefetch={false}
                 className="inline-flex items-center gap-1.5 rounded-lg text-[12px] font-semibold text-rust transition-colors hover:text-rust-dark focus-visible:ring-2 focus-visible:ring-rust/35 focus-visible:ring-offset-2 focus-visible:outline-none"
               >
                 Browse all {TEMPLATE_COUNT}
@@ -367,8 +339,11 @@ export default function HomePage() {
                     className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-all duration-200 hover:-translate-y-1 hover:border-line-strong hover:shadow-[0_24px_50px_-32px_rgba(15,23,42,0.28)]"
                   >
                     <div className="bg-[#eef2f7] p-3">
-                      <div className="aspect-[210/297] overflow-hidden rounded-lg border border-line/80 bg-white" inert>
-                        <TemplatePreview id={id} />
+                      <div className="relative aspect-[210/297] overflow-hidden rounded-lg border border-line/80 bg-white" inert>
+                        <TemplateThumbnailImage
+                          id={id}
+                          sizes="(min-width: 1024px) 260px, (min-width: 640px) 45vw, 90vw"
+                        />
                       </div>
                     </div>
                     <div className="flex flex-1 flex-col p-4">
@@ -394,6 +369,7 @@ export default function HomePage() {
                     </div>
                     <Link
                       href={`/editor?template=${id}`}
+                      prefetch={false}
                       aria-label={`Use the ${template.name} template`}
                       className="absolute inset-0 z-10 rounded-2xl focus-visible:ring-2 focus-visible:ring-rust/40 focus-visible:ring-inset focus-visible:outline-none"
                     />
@@ -454,6 +430,8 @@ export default function HomePage() {
           </div>
         </section>
 
+        <AtsMock />
+
         <section
           id="how-it-works"
           aria-labelledby="how-it-works-title"
@@ -474,6 +452,7 @@ export default function HomePage() {
               </p>
               <Link
                 href="/editor"
+                prefetch={false}
                 className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-ink px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#1e293b] focus-visible:ring-2 focus-visible:ring-rust/35 focus-visible:ring-offset-2 focus-visible:outline-none"
               >
                 Open the editor
@@ -540,7 +519,9 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="px-4 pb-16 sm:px-6 sm:pb-20">
+        <SocialProof />
+
+        <section className="px-4 py-16 sm:px-6 sm:py-20">
           <div className="relative mx-auto max-w-[1160px] overflow-hidden rounded-[28px] bg-ink px-6 py-14 text-center shadow-[0_35px_80px_-45px_rgba(15,23,42,0.6)] sm:px-12">
             <div
               aria-hidden="true"
@@ -558,6 +539,7 @@ export default function HomePage() {
               </p>
               <Link
                 href="/editor"
+                prefetch={false}
                 className="mt-7 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-[13px] font-semibold text-ink transition-colors hover:bg-[#e2e8f0] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-ink focus-visible:outline-none"
               >
                 Open the editor
@@ -570,82 +552,7 @@ export default function HomePage() {
           </div>
         </section>
       </main>
-
-      <footer className="border-t border-line bg-white">
-        <div className="mx-auto grid w-full max-w-[1160px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_0.6fr_0.6fr]">
-          <div>
-            <Brand />
-            <p className="mt-4 max-w-[340px] text-[12px] leading-relaxed text-muted">
-              A free, local-first CV builder with {TEMPLATE_COUNT} editorial templates, live A4 pages,
-              and clean PDF or Word exports.
-            </p>
-            <p className="mt-4 inline-flex items-center gap-1.5 text-[10.5px] font-medium text-[#475569]">
-              <LockKeyhole className="size-3" strokeWidth={1.9} aria-hidden="true" />
-              No accounts. No uploads. No tracking.
-            </p>
-          </div>
-          <div>
-            <p className="text-[9.5px] font-semibold tracking-[0.16em] text-muted uppercase">
-              Product
-            </p>
-            <ul className="mt-3 space-y-2 text-[12px] text-ink-soft">
-              <li>
-                <Link href="/editor" className="transition-colors hover:text-rust">
-                  Open editor
-                </Link>
-              </li>
-              <li>
-                <Link href="/cover-letter" className="transition-colors hover:text-rust">
-                  Cover letter maker
-                </Link>
-              </li>
-              <li>
-                <a href="#templates" className="transition-colors hover:text-rust">
-                  Templates
-                </a>
-              </li>
-              <li>
-                <a href="#features" className="transition-colors hover:text-rust">
-                  Features
-                </a>
-              </li>
-              <li>
-                <a href="#how-it-works" className="transition-colors hover:text-rust">
-                  How it works
-                </a>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-[9.5px] font-semibold tracking-[0.16em] text-muted uppercase">
-              Help
-            </p>
-            <ul className="mt-3 space-y-2 text-[12px] text-ink-soft">
-              <li>
-                <a href="#faq" className="transition-colors hover:text-rust">
-                  FAQ
-                </a>
-              </li>
-              <li>
-                <a href="#faq" className="transition-colors hover:text-rust">
-                  Privacy
-                </a>
-              </li>
-              <li>
-                <a href="#faq" className="transition-colors hover:text-rust">
-                  Data &amp; backups
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-line">
-          <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-2 px-4 py-5 text-[10.5px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <p>© {new Date().getFullYear()} KriCV. Free CV maker.</p>
-            <p>Made for the web. Your data stays yours.</p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

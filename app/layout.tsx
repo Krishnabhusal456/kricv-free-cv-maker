@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { TEMPLATES } from "@/lib/constants";
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/metadata";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/inter/wght-italic.css";
@@ -20,12 +20,13 @@ import "@fontsource-variable/eb-garamond/wght-italic.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "KriCV — Free CV Maker",
     template: "%s · KriCV",
   },
-  description: `KriCV is a free CV maker for clean, fast, professional resumes. ${TEMPLATES.length} A4 templates, live preview, ATS keyword matching, PDF and Word export — all private in your browser.`,
-  applicationName: "KriCV",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   keywords: [
     "free CV maker",
     "resume builder",
@@ -33,6 +34,28 @@ export const metadata: Metadata = {
     "CV templates",
     "PDF resume",
   ],
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    title: "KriCV — Free CV Maker",
+    description: SITE_DESCRIPTION,
+    url: "/",
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "KriCV — Free CV Maker",
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: OG_IMAGE.url,
+        alt: OG_IMAGE.alt,
+        width: OG_IMAGE.width,
+        height: OG_IMAGE.height,
+      },
+    ],
+  },
 };
 
 export const viewport: Viewport = {

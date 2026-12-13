@@ -28,6 +28,32 @@ import { clamp, sanitizeSlug, uid } from "@/lib/utils";
 export const STORAGE_KEY = "vitae:resume:v1";
 export const LIBRARY_KEY = "vitae:library:v1";
 export const PUBLISH_PREFIX = "vitae:published:v1:";
+export const CORRUPT_BACKUP_PREFIX = "vitae:corrupt-backup:v1:";
+
+export type StorageFailureReason = "quota" | "unavailable" | "unknown";
+
+export interface StorageSaveResult {
+  ok: boolean;
+  reason?: StorageFailureReason;
+  message?: string;
+}
+
+export type LibrarySource = "library" | "legacy" | "sample";
+
+export interface LibraryLoadResult {
+  library: ResumeLibrary;
+  source: LibrarySource;
+  recovered: boolean;
+  corruptBackupKey: string | null;
+}
+
+export interface LibraryBackupFile {
+  kind: "kricv-library";
+  version: 1;
+  exportedAt: string;
+  activeId: string;
+  records: ResumeRecord[];
+}
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -325,43 +351,181 @@ export function createRecord(document: ResumeDocument, name: string): ResumeReco
   };
 }
 
-export function loadLibrary(): ResumeLibrary {
-  if (typeof window === "undefined") return fallbackLibrary();
-  try {
-    const raw = window.localStorage.getItem(LIBRARY_KEY);
-    if (raw) {
-      const normalized = normalizeLibrary(JSON.parse(raw));
-      if (normalized) return normalized;
-    }
+function storageFailureReason(error: unknown): StorageFailureReason {
+  const record = isRecord(error) ? error : {};
+  const name = typeof record.name === "string" ? record.name : "";
+  const code = typeof record.code === "number" ? record.code : 0;
 
-    // Migrate the original single-document key from Vitae 1.0.
-    const legacy = window.localStorage.getItem(STORAGE_KEY);
-    if (legacy) {
-      const document = normalizeDocument(JSON.parse(legacy));
-      if (document) {
-        const record = createRecord(document, recordName(document, "My resume"));
-        return { activeId: record.id, records: [record] };
-      }
-    }
-  } catch {
-    // Fall through to the sample library.
+  if (
+    name === "QuotaExceededError" ||
+    name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+    code === 22 ||
+    code === 1014
+  ) {
+    return "quota";
   }
-  return fallbackLibrary();
+  if (name === "SecurityError" || name === "NotAllowedError") return "unavailable";
+  return "unknown";
 }
 
-export function saveLibrary(library: ResumeLibrary): boolean {
-  if (typeof window === "undefined") return false;
+function preserveCorruptRaw(raw: string, label: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const key = `${CORRUPT_BACKUP_PREFIX}${label}:${Date.now()}`;
+    window.localStorage.setItem(key, raw);
+    return key;
+  } catch {
+    return null;
+  }
+}
+
+export function readCorruptBackup(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  if (!key.startsWith(CORRUPT_BACKUP_PREFIX)) return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function loadLibraryWithStatus(): LibraryLoadResult {
+  const sample: LibraryLoadResult = {
+    library: fallbackLibrary(),
+    source: "sample",
+    recovered: false,
+    corruptBackupKey: null,
+  };
+  if (typeof window === "undefined") return sample;
+
+  const readKey = (key: string): string | null => {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+
+  let corruptBackupKey: string | null = null;
+  let recovered = false;
+
+  const libraryRaw = readKey(LIBRARY_KEY);
+  if (libraryRaw) {
+    try {
+      const normalized = normalizeLibrary(JSON.parse(libraryRaw));
+      if (normalized) {
+        return {
+          library: normalized,
+          source: "library",
+          recovered: false,
+          corruptBackupKey: null,
+        };
+      }
+      corruptBackupKey = preserveCorruptRaw(libraryRaw, "library");
+      recovered = true;
+    } catch {
+      corruptBackupKey = preserveCorruptRaw(libraryRaw, "library");
+      recovered = true;
+    }
+  }
+
+  // Migrate the original single-document key from Vitae 1.0 if the newer
+  // library key is missing or unreadable.
+  const legacyRaw = readKey(STORAGE_KEY);
+  if (legacyRaw) {
+    try {
+      const document = normalizeDocument(JSON.parse(legacyRaw));
+      if (document) {
+        const record = createRecord(document, recordName(document, "My resume"));
+        return {
+          library: { activeId: record.id, records: [record] },
+          source: "legacy",
+          recovered,
+          corruptBackupKey,
+        };
+      }
+      if (!corruptBackupKey) {
+        corruptBackupKey = preserveCorruptRaw(legacyRaw, "legacy");
+        recovered = true;
+      }
+    } catch {
+      if (!corruptBackupKey) {
+        corruptBackupKey = preserveCorruptRaw(legacyRaw, "legacy");
+        recovered = true;
+      }
+    }
+  }
+
+  return { ...sample, recovered, corruptBackupKey };
+}
+
+export function loadLibrary(): ResumeLibrary {
+  return loadLibraryWithStatus().library;
+}
+
+export function saveLibraryResult(library: ResumeLibrary): StorageSaveResult {
+  if (typeof window === "undefined") {
+    return { ok: false, reason: "unavailable", message: "Storage is only available in the browser." };
+  }
+
   try {
     window.localStorage.setItem(LIBRARY_KEY, JSON.stringify(library));
+  } catch (error) {
+    return {
+      ok: false,
+      reason: storageFailureReason(error),
+      message: error instanceof Error ? error.message : undefined,
+    };
+  }
+
+  // The legacy single-document key is a compatibility mirror. A failure here
+  // does not mean the library itself was lost, so it is best-effort only.
+  try {
     const active = library.records.find((record) => record.id === library.activeId);
     if (active) {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(active.document));
     }
-    return true;
   } catch {
-    return false;
+    // Ignore mirror failures.
+  }
+
+  return { ok: true };
+}
+
+export function saveLibrary(library: ResumeLibrary): boolean {
+  return saveLibraryResult(library).ok;
+}
+
+/** Approximate localStorage use, counting UTF-16 key/value characters. */
+export function localStorageByteUsage(): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    let total = 0;
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      if (!key) continue;
+      const value = window.localStorage.getItem(key) ?? "";
+      total += (key.length + value.length) * 2;
+    }
+    return total;
+  } catch {
+    return 0;
   }
 }
+
+export async function getStorageEstimate(): Promise<{
+  usage: number;
+  quota: number;
+} | null> {
+  if (typeof navigator === "undefined" || !navigator.storage?.estimate) return null;
+  try {
+    const estimate = await navigator.storage.estimate();
+    return { usage: estimate.usage ?? 0, quota: estimate.quota ?? 0 };
+  } catch {
+    return null;
+  }
+}
+
 
 export function loadDocument(): ResumeDocument {
   if (typeof window === "undefined") return DEFAULT_DOCUMENT;
@@ -417,4 +581,22 @@ export function hasPublishedDocument(slug: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function createLibraryBackup(library: ResumeLibrary): LibraryBackupFile {
+  return {
+    kind: "kricv-library",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    activeId: library.activeId,
+    records: library.records.map((record) => ({
+      ...record,
+      document: cloneDocument(record.document),
+    })),
+  };
+}
+
+export function parseLibraryBackup(value: unknown): ResumeLibrary | null {
+  if (!isRecord(value) || value.kind !== "kricv-library") return null;
+  return normalizeLibrary(value);
 }
