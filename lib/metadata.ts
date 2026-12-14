@@ -9,13 +9,13 @@ export const SITE_URL =
     : process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
       : "http://localhost:3000");
-export const SITE_DESCRIPTION = `KriCV is a free CV maker for clean, fast, professional resumes. ${TEMPLATES.length} A4 templates, live preview, ATS keyword matching, PDF and Word export — all private in your browser.`;
+export const SITE_DESCRIPTION = `KriCV is a free CV maker for clean, fast, professional resumes. ${TEMPLATES.length} templates, a true-to-size A4 or US Letter preview, PDF and Word import and export, ATS keyword matching — local by default.`;
 
 export const OG_IMAGE = {
   url: "/og",
   width: 1200,
   height: 630,
-  alt: "KriCV — a free, local-first CV maker with no account and no upload.",
+  alt: "KriCV — a free, local-first CV maker with no account and no upload to KriCV.",
 };
 
 export function pageMetadata({

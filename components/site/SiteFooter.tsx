@@ -31,7 +31,7 @@ export function SiteFooter() {
           </p>
           <p className="mt-4 inline-flex items-center gap-1.5 text-[10.5px] font-medium text-[#475569]">
             <LockKeyhole className="size-3" strokeWidth={1.9} aria-hidden="true" />
-            No accounts. No uploads. No tracking.
+            No accounts. No uploads to us. No tracking.
           </p>
         </div>
         <div>
@@ -66,7 +66,7 @@ export function SiteFooter() {
       <div className="border-t border-line">
         <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-2 px-4 py-5 text-[10.5px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>© {new Date().getFullYear()} KriCV. Free CV maker.</p>
-          <p>No account. No upload. Your CV never leaves your browser.</p>
+          <p>No account. No upload to us. Local by default; optional AI rewrite sends only what you choose.</p>
         </div>
       </div>
     </footer>

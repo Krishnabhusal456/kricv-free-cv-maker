@@ -14,14 +14,15 @@ export default function DataAndBackupsPage() {
       eyebrow="Data safety"
       title="Your data, and how to keep it."
       intro="KriCV stores your work in this browser. That is private by default, but it also means the browser is the only copy. Here is how to protect it."
-      updated="13 December 2026"
+      updated="14 December 2026"
     >
       <InfoSection title="Where your CVs live">
         <p>
           The CV library, version history, saved job descriptions, cover letters, design settings,
           and backup settings live in this browser&apos;s local storage on this device. A connected
-          automatic-backup file handle is kept in this browser&apos;s IndexedDB. They are not synced to
-          a server, another browser, or another computer.
+          automatic-backup file handle is kept in this browser&apos;s IndexedDB. AI endpoint, model,
+          and remember-key preferences are local too. They are not synced to a server, another
+          browser, or another computer.
         </p>
         <p>
           That means opening KriCV in a different browser, a private window, or on another device
@@ -32,9 +33,9 @@ export default function DataAndBackupsPage() {
       <InfoSection title="What clearing site data does">
         <p>
           Clearing this site&apos;s cookies and site data deletes the entire local library, history,
-          saved jobs, cover letters, and the automatic-backup connection. There is no server-side
-          copy to restore. The same applies to resetting the browser, using a cleanup tool, or letting
-          the browser evict storage under pressure.
+          saved jobs, cover letters, AI settings and any remembered key, and the automatic-backup
+          connection. There is no server-side copy to restore. The same applies to resetting the
+          browser, using a cleanup tool, or letting the browser evict storage under pressure.
         </p>
         <p>
           A backup file you already wrote stays on your disk — clearing browser data only removes
@@ -54,9 +55,10 @@ export default function DataAndBackupsPage() {
         />
         <p>
           The JSON file includes the CV content, sections, template, design settings, formatting, and
-          any profile photo. The whole-library file also keeps each CV&apos;s name and settings. JSON is
-          the only export that can be imported back into KriCV. PDF and Word files are for sending to
-          people; they are not restorable backups.
+          any profile photo. The whole-library file also keeps each CV&apos;s name and settings. AI
+          keys and endpoint preferences are not included. JSON is the only export that can be
+          restored exactly. PDF and Word files can be imported as a new CV, but they are not
+          restorable backups: the original design, photos, and formatting are not preserved.
         </p>
       </InfoSection>
 
@@ -70,6 +72,37 @@ export default function DataAndBackupsPage() {
             "Review the content and export a fresh backup if needed.",
           ]}
         />
+      </InfoSection>
+
+      <InfoSection title="Import a PDF or Word resume">
+        <p>
+          Open the editor&apos;s overflow menu and choose Import PDF or Word. PDF.js and mammoth read the
+          file in your browser; nothing is uploaded. The review screen shows the detected contact
+          details, sections, entries, dates, and skills so you can correct the mapping before adding
+          it as a new CV.
+        </p>
+        <p>
+          Importing is heuristic, not a design converter. Scanned or image-only PDFs,
+          password-protected files, and legacy .doc files are not supported, and multi-column or
+          table-heavy documents may need manual fixes. Importing a PDF or Word file creates a new CV;
+          it is not a backup restore.
+        </p>
+      </InfoSection>
+
+      <InfoSection title="Writing checks and AI rewrite">
+        <p>
+          The completeness checklist, writing notes, and section tips run locally and do not use the
+          network. If you choose the optional AI rewrite, only the summary or entry you selected is
+          sent from your browser to the provider you configured, and only after you press Send.
+          KriCV does not proxy or log the request.
+        </p>
+        <p>
+          The endpoint, model, and remember-key preference are stored locally. The API key stays in
+          this tab&apos;s session storage by default; ticking <strong>Remember this key on this
+          device</strong> stores it unencrypted in local storage until you forget it or clear site
+          data. API keys and AI preferences are intentionally not included in JSON backups. Clear a
+          saved key with <strong>Forget saved settings</strong> in the rewrite dialog.
+        </p>
       </InfoSection>
 
       <InfoSection title="Automatic file backup">
@@ -141,15 +174,6 @@ export default function DataAndBackupsPage() {
           If saved data cannot be read, KriCV keeps the unreadable raw text in a separate local
           backup key and opens a sample CV rather than overwriting it. You can download that raw copy
           from the recovery banner.
-        </p>
-      </InfoSection>
-
-      <InfoSection title="Automatic file backups">
-        <p>
-          In desktop Chrome and Edge you can connect a JSON file on your device from Backup &
-          recovery. KriCV writes the whole library to that file after local autosaves. The browser
-          asks for permission and nothing is uploaded. This is optional; manual JSON downloads remain
-          available everywhere, including Safari and Firefox.
         </p>
       </InfoSection>
     </SitePage>

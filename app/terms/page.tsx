@@ -13,8 +13,8 @@ export default function TermsPage() {
     <SitePage
       eyebrow="The short version"
       title="Terms, without the fog."
-      intro="KriCV is free to use. You own the content you write, and you are responsible for how you use it. These terms describe the practical limits of a local-only app."
-      updated="13 December 2026"
+      intro="KriCV is free to use. You own the content you write, and you are responsible for how you use it. These terms describe the practical limits of a local-first app with an optional, bring-your-own-key AI tool."
+      updated="14 December 2026"
     >
       <InfoSection title="The service">
         <p>
@@ -41,9 +41,10 @@ export default function TermsPage() {
         <InfoList
           items={[
             "Your work is stored in this browser on this device. It is not backed up to a server.",
+            "AI endpoint, model, and remember-key preferences are also stored in this browser. An AI key is session-only unless you ask to remember it.",
             "Clearing site data, resetting the browser, or using a different browser or device can remove or hide your work.",
             "Browsers may evict local storage under storage pressure.",
-            "Download a JSON backup regularly. JSON is the only re-importable backup format; PDF and Word files are for sending, not restoring.",
+            "Download a JSON backup regularly. JSON is the only export that restores a CV exactly; PDF and Word files can be imported as new CVs, but they do not preserve the original layout or restore a backup.",
           ]}
         />
       </InfoSection>
@@ -51,7 +52,8 @@ export default function TermsPage() {
       <InfoSection title="Exports and snapshot links">
         <p>
           PDF export uses your browser&apos;s print dialog. Word and JSON files are generated in your
-          browser. You are responsible for reviewing the final file before sending it.
+          browser. Imported PDF or Word files are read locally and are not uploaded. You are
+          responsible for reviewing the final file before sending it.
         </p>
         <p>
           The current snapshot tool can create a link that carries your CV data in the URL. Anyone
@@ -60,11 +62,27 @@ export default function TermsPage() {
         </p>
       </InfoSection>
 
+      <InfoSection title="Optional AI rewrite">
+        <p>
+          The AI rewrite is off unless you configure an OpenAI-compatible endpoint, add your own API
+          key, choose a passage, and press Send. At that point the selected passage leaves your
+          browser and goes directly to the provider you named. KriCV does not proxy or log the
+          request, and the provider&apos;s terms, privacy policy, and data-retention practices apply.
+        </p>
+        <p>
+          You are responsible for the key, the provider account, and any content you send. Do not
+          send confidential material that you are not allowed to share. AI output can be inaccurate,
+          biased, or invented; review every rewrite and check names, numbers, tools, and claims
+          before applying it. Applying a rewrite does not transfer ownership or guarantee accuracy.
+        </p>
+      </InfoSection>
+
       <InfoSection title="No guarantees">
         <p>
           KriCV is provided “as is” and “as available”. We do not guarantee that the app will be
           uninterrupted, error-free, or compatible with every browser, printer, or applicant
-          tracking system. The ATS checker is a heuristic, not a promise of passing a screening.
+          tracking system. The ATS checker and writing coach are heuristics, not promises of passing
+          a screening. AI rewrites are not fact-checked by KriCV.
         </p>
         <p>
           We do not guarantee job interviews, offers, or any particular hiring outcome. Always review

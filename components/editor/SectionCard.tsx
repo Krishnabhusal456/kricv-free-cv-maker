@@ -27,10 +27,12 @@ import { CSS } from "@dnd-kit/utilities";
 import { InputField } from "@/components/ui/Field";
 import { ExamplesMenu } from "@/components/editor/ExamplesMenu";
 import { RichTextEditor } from "@/components/editor/RichTextEditor";
+import { WritingTips } from "@/components/editor/WritingTips";
 import { ROLE_EXAMPLES } from "@/lib/examples";
 import { PROFICIENCY_OPTIONS } from "@/lib/proficiency";
 import { plainTextToRichHtml, richTextToPlain } from "@/lib/rich-text";
 import { SECTION_PRESETS, isEntrySection, isSkillsSection, levelLabel } from "@/lib/sections";
+import { SECTION_WRITING_TIPS } from "@/lib/writing-tips";
 import type {
   EntriesSection,
   ProficiencyDisplay,
@@ -126,7 +128,10 @@ function EntryFields({
   const preset = SECTION_PRESETS[section.kind];
 
   return (
-    <div className="rounded-[10px] border border-line bg-[#fbfcfe] p-3">
+    <div
+      id={`editor-entry-${entry.id}`}
+      className="scroll-mt-4 rounded-[10px] border border-line bg-[#fbfcfe] p-3"
+    >
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <span className="text-[9.5px] font-semibold tracking-[0.14em] text-[#64748b] uppercase">
           {preset.unit} {String(index + 1).padStart(2, "0")}
@@ -577,7 +582,7 @@ export function SectionCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "section-card relative",
+        "section-card relative scroll-mt-4",
         isDragging && "z-20 shadow-[0_20px_35px_-18px_rgba(15,23,42,0.2)]",
         !section.visible && "bg-[#fbfcfe]",
       )}
@@ -677,6 +682,8 @@ export function SectionCard({
               {preset.description}. This heading appears exactly as written on the page.
             </p>
           </div>
+
+          <WritingTips {...SECTION_WRITING_TIPS[section.kind]} className="mb-3" />
 
           {section.kind === "custom" && (
             <RichTextEditor

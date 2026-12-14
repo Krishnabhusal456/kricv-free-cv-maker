@@ -33,6 +33,9 @@ export const metadata: Metadata = {
     "ATS resume",
     "CV templates",
     "PDF resume",
+    "import PDF resume",
+    "Word resume import",
+    "US Letter resume",
   ],
   openGraph: {
     type: "website",

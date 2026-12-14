@@ -5,7 +5,7 @@ import { TEMPLATES } from "@/lib/constants";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_ALT =
-  "KriCV — a free, local-first CV maker with no account and no upload.";
+  "KriCV — a free, local-first CV maker with no account and no upload to KriCV.";
 
 const geist = await readFile(join(process.cwd(), "assets/og/Geist-Regular.ttf"));
 
@@ -186,7 +186,7 @@ export function createOgImage() {
             }}
           >
             <div style={{ display: "flex", width: 9, height: 9, borderRadius: 99, background: "#16a34a" }} />
-            No account. No upload. Your CV never leaves your browser.
+            No account. No upload to us. Local by default.
           </div>
         </div>
 

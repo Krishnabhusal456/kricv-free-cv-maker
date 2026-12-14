@@ -60,6 +60,81 @@ export const PAGE_SIZE_OPTIONS: Array<{ value: PageSize; label: string }> = [
   { value: "letter", label: "Letter" },
 ];
 
+/**
+ * Regions where US Letter is the usual office paper size. Everywhere else A4
+ * is the safer default. The list intentionally covers the common Letter
+ * markets rather than every historical exception.
+ */
+const LETTER_REGIONS = new Set([
+  "US",
+  "CA",
+  "MX",
+  "PH",
+  "CL",
+  "CO",
+  "CR",
+  "DO",
+  "GT",
+  "PA",
+  "PR",
+  "SV",
+  "VE",
+  "BZ",
+  "HN",
+  "NI",
+]);
+
+function regionFromLocale(locale: string | null | undefined): string | null {
+  if (!locale) return null;
+  try {
+    const region = new Intl.Locale(locale.replace(/_/g, "-")).region;
+    if (region && /^[A-Z]{2}$/.test(region)) return region;
+  } catch {
+    // Older browsers or hand-written locale strings fall through.
+  }
+  const parts = locale.replace(/_/g, "-").split("-");
+  for (const part of parts.slice(1)) {
+    if (/^[A-Za-z]{2}$/.test(part)) return part.toUpperCase();
+  }
+  return null;
+}
+
+/** Returns the paper size for an explicit locale region, or null if it has none. */
+export function pageSizeForLocale(locale: string | null | undefined): PageSize | null {
+  const region = regionFromLocale(locale);
+  if (!region) return null;
+  return LETTER_REGIONS.has(region) ? "letter" : "a4";
+}
+
+export function browserLocales(): string[] {
+  if (typeof navigator === "undefined") return [];
+  const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+  return languages.filter((locale): locale is string => Boolean(locale));
+}
+
+/**
+ * Default for new CVs. The first browser language with a region decides, so a
+ * US visitor gets Letter while a UK or Indian visitor gets A4.
+ */
+export function preferredPageSize(locales: readonly string[] = browserLocales()): PageSize {
+  for (const locale of locales) {
+    const size = pageSizeForLocale(locale);
+    if (size) return size;
+  }
+  return DEFAULT_FORMAT.pageSize;
+}
+
+export function defaultFormatSettings(): FormatSettings {
+  // Only real browser documents get a locale default. During server rendering
+  // and unit tests the stable A4 default is used, which avoids hydration
+  // mismatches between the server and the client.
+  const pageSize =
+    typeof window !== "undefined" && typeof document !== "undefined"
+      ? preferredPageSize()
+      : DEFAULT_FORMAT.pageSize;
+  return { ...DEFAULT_FORMAT, pageSize };
+}
+
 export const UNIT_OPTIONS: Array<{ value: DisplayUnit; label: string }> = [
   { value: "in", label: "in" },
   { value: "mm", label: "mm" },

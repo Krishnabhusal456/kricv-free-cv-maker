@@ -1,4 +1,5 @@
 import { richTextToPlain } from "@/lib/rich-text";
+import { checklistScore } from "@/lib/checklist";
 import type { ResumeDocument } from "@/lib/types";
 
 export function cn(...values: Array<string | false | null | undefined>): string {
@@ -136,29 +137,7 @@ export function filenameFor(document: ResumeDocument, extension: string): string
 }
 
 export function resumeStrength(document: ResumeDocument): number {
-  const { personal, sections } = document;
-  const experience = sections.find((section) => section.kind === "experience");
-  const education = sections.find((section) => section.kind === "education");
-  const projects = sections.find((section) => section.kind === "projects");
-  const skills = sections.find((section) => section.kind === "skills");
-
-  const checks = [
-    personal.fullName.trim().length > 1,
-    personal.jobTitle.trim().length > 1,
-    personal.email.trim().length > 3,
-    personal.phone.trim().length > 4,
-    personal.location.trim().length > 1,
-    richTextToPlain(personal.summary).trim().length > 40,
-    experience?.kind === "experience" &&
-      experience.entries.some(
-        (entry) => entry.title && richTextToPlain(entry.description).trim().length > 0,
-      ),
-    education?.kind === "education" && education.entries.some((entry) => entry.title),
-    projects?.kind === "projects" && projects.entries.some((entry) => entry.title),
-    skills?.kind === "skills" && skills.skills.filter((skill) => skill.name.trim()).length >= 3,
-  ];
-
-  return Math.round((checks.filter(Boolean).length / checks.length) * 100);
+  return checklistScore(document);
 }
 
 export function totalEntryCount(document: ResumeDocument): number {

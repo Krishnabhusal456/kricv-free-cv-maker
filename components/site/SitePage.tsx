@@ -59,11 +59,13 @@ export function SitePage({
             </span>
             <div>
               <p className="text-[13px] font-semibold text-ink">
-                No account. No upload. Your CV never leaves your browser.
+                No account. No upload to us. Your CV is local by default.
               </p>
               <p className="mt-1.5 max-w-[620px] text-[11.5px] leading-relaxed text-[#475569]">
                 Clearing this site&apos;s browser data deletes every CV stored here. Download a
-                JSON backup before clearing site data or switching devices.
+                JSON backup before clearing site data or switching devices. The optional AI
+                rewrite sends only the passage you choose, directly to your provider, after you
+                press Send.
               </p>
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] font-semibold text-rust">
                 <Link href="/data-and-backups" className="inline-flex items-center gap-1 hover:underline">

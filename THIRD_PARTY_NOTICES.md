@@ -208,6 +208,8 @@ Versions are resolved in `package-lock.json`.
 | `react`, `react-dom` | MIT | Copyright (c) Meta Platforms, Inc. and affiliates |
 | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` | MIT | Copyright (c) 2021 Claudéric Demers |
 | `docx` | MIT | Copyright (c) 2016 Dolan |
+| `pdfjs-dist` | Apache-2.0 | Copyright 2012 Mozilla Foundation |
+| `mammoth` | BSD-2-Clause | Copyright (c) 2013, Michael Williamson |
 | `tailwindcss`, `@tailwindcss/postcss` | MIT | Copyright (c) Tailwind Labs, Inc. |
 | `lucide-react` | ISC | Copyright (c) 2026 Lucide Icons and Contributors |
 | `typescript` | Apache-2.0 | Copyright (c) Microsoft Corporation |
@@ -240,6 +242,39 @@ TypeScript is licensed under the Apache License, Version 2.0. The full text is
 available at <https://www.apache.org/licenses/LICENSE-2.0> and in
 `node_modules/typescript/LICENSE.txt`.
 
+PDF.js (`pdfjs-dist`) is also licensed under the Apache License, Version 2.0,
+Copyright 2012 Mozilla Foundation. Its full licence text is in
+`node_modules/pdfjs-dist/LICENSE`.
+
+### BSD 2-Clause licence
+
+`mammoth` is licensed under the BSD 2-Clause licence:
+
+```text
+Copyright (c) 2013, Michael Williamson
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
 ---
 
 ## 4. Notes
@@ -247,5 +282,7 @@ available at <https://www.apache.org/licenses/LICENSE-2.0> and in
 - The application does not send CV data to any third-party service.
 - PDF export uses the browser’s own print-to-PDF pipeline; DOCX export uses the
   `docx` package locally.
+- PDF and DOCX import run PDF.js and mammoth locally in the browser. Chosen files
+  are read from disk and are not uploaded.
 - Some transitively installed packages carry their own licences. Their notices
   remain in their directories under `node_modules/` and are not reproduced here.

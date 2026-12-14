@@ -19,9 +19,10 @@ import { AtsCard } from "@/components/editor/AtsCard";
 import { PersonalForm } from "@/components/editor/PersonalForm";
 import { SectionCard } from "@/components/editor/SectionCard";
 import { AddSectionMenu } from "@/components/editor/AddSectionMenu";
+import { WritingCoach, type WritingJumpTarget } from "@/components/editor/WritingCoach";
 import type { EditorActions } from "@/components/editor/types";
+import type { RewriteTarget } from "@/lib/ai-rewrite";
 import type { PersonalInfo, ResumeDocument } from "@/lib/types";
-import { resumeStrength } from "@/lib/utils";
 
 export function ContentPanel({
   document,
@@ -29,12 +30,14 @@ export function ContentPanel({
   actions,
   onRemoveSection,
   onAddKeywords,
+  onOpenRewrite,
 }: {
   document: ResumeDocument;
   recordId: string;
   actions: EditorActions;
   onRemoveSection: (sectionId: string) => void;
   onAddKeywords: (keywords: string[]) => void;
+  onOpenRewrite: (target?: RewriteTarget) => void;
 }) {
   const firstSectionId = document.sections[0]?.id;
   const [expanded, setExpanded] = useState<Set<string>>(
@@ -56,7 +59,33 @@ export function ContentPanel({
     }),
   );
 
-  const strength = resumeStrength(document);
+  const reveal = (id: string) => {
+    const element = window.document.getElementById(id);
+    if (!element) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    element.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    element.classList.add("ring-2", "ring-rust/40", "ring-offset-2", "ring-offset-white");
+    window.setTimeout(() => {
+      element.classList.remove("ring-2", "ring-rust/40", "ring-offset-2", "ring-offset-white");
+    }, 1600);
+  };
+
+  const jumpTo = (target: WritingJumpTarget) => {
+    if (target.kind === "personal") {
+      reveal("editor-personal");
+      return;
+    }
+    if (target.kind === "summary") {
+      reveal("editor-summary");
+      return;
+    }
+
+    setExpanded((current) => new Set(current).add(target.sectionId));
+    const id = target.entryId
+      ? `editor-entry-${target.entryId}`
+      : `editor-section-${target.sectionId}`;
+    window.setTimeout(() => reveal(id), 90);
+  };
 
   const toggleExpanded = (id: string) => {
     setExpanded((current) => {
@@ -88,32 +117,7 @@ export function ContentPanel({
 
   return (
     <div className="space-y-5 pb-24 md:pb-6">
-      <div className="rounded-xl border border-line bg-white px-3.5 py-3">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium text-ink-soft">CV strength</span>
-          <span className="font-mono text-[10.5px] font-semibold text-rust">{strength}%</span>
-        </div>
-        <div
-          className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e2e8f0]"
-          role="progressbar"
-          aria-label="CV strength"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={strength}
-        >
-          <div
-            className="h-full rounded-full bg-rust transition-[width] duration-500"
-            style={{ width: `${Math.max(4, strength)}%` }}
-          />
-        </div>
-        <p className="mt-1.5 text-[10.5px] leading-relaxed text-[#64748b]">
-          {strength >= 90
-            ? "Looking sharp. Give it one final read before sharing."
-            : strength >= 60
-              ? "A solid foundation. A few more details will make it shine."
-              : "Add a summary, role, and a few skills to strengthen your story."}
-        </p>
-      </div>
+      <WritingCoach document={document} onJump={jumpTo} onOpenRewrite={onOpenRewrite} />
 
       <AtsCard document={document} recordId={recordId} onAddKeywords={onAddKeywords} />
 

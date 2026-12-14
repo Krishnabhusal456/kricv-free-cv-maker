@@ -27,11 +27,14 @@ export class MemoryStorage implements Storage {
 }
 
 interface WindowStub {
-  window?: { localStorage: Storage };
+  window?: { localStorage: Storage; sessionStorage: Storage };
 }
 
-export function installWindow(storage: Storage = new MemoryStorage()): Storage {
-  (globalThis as unknown as WindowStub).window = { localStorage: storage };
+export function installWindow(
+  storage: Storage = new MemoryStorage(),
+  sessionStorage: Storage = new MemoryStorage(),
+): Storage {
+  (globalThis as unknown as WindowStub).window = { localStorage: storage, sessionStorage };
   return storage;
 }
 

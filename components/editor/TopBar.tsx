@@ -217,6 +217,7 @@ export function TopBar({
   onNewResume,
   onLoadSample,
   onImport,
+  onImportResume,
 }: {
   document: ResumeDocument;
   recordName: string;
@@ -239,6 +240,7 @@ export function TopBar({
   onNewResume: () => void;
   onLoadSample: () => void;
   onImport: () => void;
+  onImportResume: () => void;
 }) {
   const template = TEMPLATE_MAP[document.template];
   const pageLabel = document.format.pageSize === "letter" ? "Letter" : "A4";
@@ -373,6 +375,15 @@ export function TopBar({
                 onClick={() => {
                   close();
                   onLoadSample();
+                }}
+              />
+              <MenuItem
+                icon={<FileText className="size-3.5" strokeWidth={1.8} />}
+                label="Import PDF or Word"
+                description="Bring in an existing resume"
+                onClick={() => {
+                  close();
+                  onImportResume();
                 }}
               />
               <MenuItem

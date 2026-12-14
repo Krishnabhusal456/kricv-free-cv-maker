@@ -6,7 +6,9 @@ import { InputField } from "@/components/ui/Field";
 import { RichTextEditor } from "@/components/editor/RichTextEditor";
 import { ExamplesMenu } from "@/components/editor/ExamplesMenu";
 import { Button } from "@/components/ui/Button";
+import { WritingTips } from "@/components/editor/WritingTips";
 import { ROLE_EXAMPLES } from "@/lib/examples";
+import { SUMMARY_WRITING_TIPS } from "@/lib/writing-tips";
 import { plainTextToRichHtml, richTextPlainLength } from "@/lib/rich-text";
 import type { PersonalInfo } from "@/lib/types";
 import { getInitials, normalizeUrl } from "@/lib/utils";
@@ -86,7 +88,7 @@ export function PersonalForm({
   };
 
   return (
-    <div className="section-card">
+    <div id="editor-personal" className="section-card scroll-mt-4">
       <div className="flex items-center gap-2.5 border-b border-line px-3.5 py-3">
         <span className="flex size-8 items-center justify-center rounded-lg border border-line bg-[#eff6ff] text-rust">
           <UserRound className="size-3.5" strokeWidth={1.9} />
@@ -237,16 +239,18 @@ export function PersonalForm({
             onChange={(event) => onChange("github", event.target.value)}
           />
 
-          <RichTextEditor
-            label="Professional summary"
-            hint={`${richTextPlainLength(personal.summary)}/600`}
-            placeholder="Two or three sentences on what you do best and the impact you make."
-            value={personal.summary}
-            onChange={(value) => onChange("summary", value)}
-            rows={4}
-            maxLength={600}
-            containerClassName="sm:col-span-2"
-          />
+          <div id="editor-summary" className="space-y-2 sm:col-span-2">
+            <WritingTips {...SUMMARY_WRITING_TIPS} />
+            <RichTextEditor
+              label="Professional summary"
+              hint={`${richTextPlainLength(personal.summary)}/600`}
+              placeholder="Two or three sentences on what you do best and the impact you make."
+              value={personal.summary}
+              onChange={(value) => onChange("summary", value)}
+              rows={4}
+              maxLength={600}
+            />
+          </div>
         </div>
       </div>
     </div>

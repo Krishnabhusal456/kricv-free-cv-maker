@@ -29,7 +29,7 @@ const PALETTE_COUNT = PALETTES.length;
 
 export const metadata = pageMetadata({
   title: "KriCV — Free CV Maker",
-  description: `Build a clean, recruiter-ready CV in minutes. ${TEMPLATE_COUNT} polished templates, a true A4 preview, ATS keyword checks, and PDF or Word export — free, private, and without an account.`,
+  description: `Build a clean, recruiter-ready CV in minutes. ${TEMPLATE_COUNT} polished templates, a true-to-size A4 or US Letter preview, ATS keyword checks, and PDF or Word export — free, private, and without an account.`,
   path: "/",
 });
 
@@ -50,13 +50,13 @@ const STATS = [
 const FEATURES: Array<{ icon: LucideIcon; title: string; body: string }> = [
   {
     icon: Eye,
-    title: "A true A4 preview",
-    body: "Every margin, page break, and typeface updates as you type. What you see on screen is exactly what prints.",
+    title: "A true-to-size preview",
+    body: "A4 or US Letter, with every margin, page break, and typeface updating as you type. What you see on screen is exactly what prints.",
   },
   {
     icon: ShieldCheck,
-    title: "ATS keyword check",
-    body: "Paste a job description and see which important phrases your CV is missing before you hit apply.",
+    title: "ATS and writing checks",
+    body: "Paste a job description to see which important phrases are missing, then run a local completeness and writing check before you apply.",
   },
   {
     icon: Type,
@@ -65,13 +65,13 @@ const FEATURES: Array<{ icon: LucideIcon; title: string; body: string }> = [
   },
   {
     icon: Download,
-    title: "PDF, Word, and JSON",
-    body: "Export a print-perfect PDF, a clean .docx, or a full JSON backup. No watermarks and no export limits.",
+    title: "Import and export",
+    body: "Bring in an existing PDF or Word resume, then export a print-perfect PDF, a clean .docx, or a full JSON backup.",
   },
   {
     icon: LockKeyhole,
     title: "Private by design",
-    body: "Your CV lives in this browser. No account, no upload, no backend, and no tracking hidden in your document.",
+    body: "Your CV lives in this browser by default. No account, no upload to KriCV, no backend, and no tracking. The optional AI rewrite is the only feature that sends a passage elsewhere, and only when you press Send.",
   },
   {
     icon: History,
@@ -87,11 +87,11 @@ const STEPS = [
   },
   {
     title: "Write and refine",
-    body: "Add roles, projects, skills, and education. Reorder whole sections, tune the typography, and watch the A4 pages update live.",
+    body: "Add roles, projects, skills, and education. Reorder whole sections, tune the typography, and watch the pages update live.",
   },
   {
     title: "Check and export",
-    body: "Run the ATS check against a real job description, then download a PDF or Word file. Everything stays on your machine.",
+    body: "Run the ATS check against a real job description, clear the local writing checks, then download a PDF or Word file. Your CV stays on this machine unless you choose to export it or send a passage for an AI rewrite.",
   },
 ];
 
@@ -104,7 +104,12 @@ const FAQS = [
   {
     question: "Where is my CV data stored?",
     answer:
-      "In this browser’s local storage on this device. It is never sent to a server. Clearing site data deletes it, so download a JSON backup if you need one.",
+      "In this browser’s local storage on this device. It is not sent to a KriCV server. If you choose the optional AI rewrite, only the passage you select is sent to the provider you configure. Clearing site data deletes the local copy, so download a JSON backup if you need one.",
+  },
+  {
+    question: "Does KriCV use AI?",
+    answer:
+      "Not by default. The checklist, writing notes, tips, ATS matching, imports, and exports all run locally. The AI rewrite is an optional tool that uses your own API key and sends only the passage you choose, directly to your provider, after you press Send. You review the result before applying it.",
   },
   {
     question: "Can I share my CV with a link?",
@@ -170,8 +175,8 @@ export default function HomePage() {
 
               <p className="mt-5 max-w-[510px] text-[15px] leading-[1.65] text-ink-soft sm:text-[16px]">
                 Build a clean, recruiter-ready CV in minutes. {TEMPLATE_COUNT} considered
-                templates, a true A4 preview, and PDF or Word export — free, private, and without
-                the fuss.
+                templates, a true-to-size preview, and PDF or Word export — free, private, and
+                without the fuss.
               </p>
 
               <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -192,7 +197,7 @@ export default function HomePage() {
               </div>
 
               <ul className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11.5px] font-medium text-[#475569]">
-                {["No sign-up", "Stays in your browser", "Unlimited exports"].map((item) => (
+                {["No sign-up", "Local by default", "Unlimited exports"].map((item) => (
                   <li key={item} className="flex items-center gap-1.5">
                     <Check className="size-3.5 text-moss" strokeWidth={2.5} aria-hidden="true" />
                     {item}
@@ -201,7 +206,8 @@ export default function HomePage() {
               </ul>
               <p className="mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#475569]">
                 <LockKeyhole className="size-3.5 text-moss" strokeWidth={2} aria-hidden="true" />
-                No account. No upload. Your CV never leaves your browser.
+                No account. No upload to us. Your CV stays in your browser unless you export it or
+                use the optional AI rewrite.
               </p>
             </div>
 
@@ -546,7 +552,7 @@ export default function HomePage() {
                 <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
               </Link>
               <p className="mt-4 text-[10.5px] text-[#94a3b8]">
-                Free · No account · Your data stays in your browser
+                Free · No account · Local by default
               </p>
             </div>
           </div>

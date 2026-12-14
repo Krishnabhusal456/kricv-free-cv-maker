@@ -6,6 +6,7 @@ import { ContentPanel } from "@/components/editor/ContentPanel";
 import { DesignPanel } from "@/components/editor/DesignPanel";
 import { TemplatesPanel } from "@/components/editor/TemplatesPanel";
 import type { EditorActions, EditorTab, MobileView } from "@/components/editor/types";
+import type { RewriteTarget } from "@/lib/ai-rewrite";
 import type { FormatSettings, ResumeDocument } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ export function EditorPanel({
   mobileView,
   onRemoveSection,
   onAddKeywords,
+  onOpenRewrite,
   onFormatChange,
   onFormatReset,
 }: {
@@ -35,6 +37,7 @@ export function EditorPanel({
   mobileView: MobileView;
   onRemoveSection: (sectionId: string) => void;
   onAddKeywords: (keywords: string[]) => void;
+  onOpenRewrite: (target?: RewriteTarget) => void;
   onFormatChange: (patch: Partial<FormatSettings>) => void;
   onFormatReset: () => void;
 }) {
@@ -111,6 +114,7 @@ export function EditorPanel({
               actions={actions}
               onRemoveSection={onRemoveSection}
               onAddKeywords={onAddKeywords}
+              onOpenRewrite={onOpenRewrite}
             />
           )}
           {activeTab === "design" && (

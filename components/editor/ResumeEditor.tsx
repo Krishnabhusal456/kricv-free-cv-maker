@@ -10,6 +10,8 @@ import { ShareModal } from "@/components/editor/ShareModal";
 import { LibraryDialog } from "@/components/editor/LibraryDialog";
 import { HistoryDialog } from "@/components/editor/HistoryDialog";
 import { BackupDialog } from "@/components/editor/BackupDialog";
+import { ImportResumeDialog } from "@/components/editor/ImportResumeDialog";
+import { AiRewriteDialog } from "@/components/editor/AiRewriteDialog";
 import { EditorBanners } from "@/components/editor/EditorBanners";
 import type {
   EditorActions,
@@ -30,11 +32,13 @@ import {
 } from "@/lib/backup";
 import { DEFAULT_DESIGN, TEMPLATE_MAP } from "@/lib/constants";
 import { createBlankDocument, DEFAULT_DOCUMENT } from "@/lib/defaults";
-import { DEFAULT_FORMAT, loadFormatSettings, saveFormatSettings } from "@/lib/format";
+import { defaultFormatSettings, loadFormatSettings, saveFormatSettings } from "@/lib/format";
 import { downloadJson, downloadLibraryJson, readBackupFile } from "@/lib/export-json";
 import { writeLibraryBackupFile } from "@/lib/file-backup";
 import { pruneAllHistory, recordSnapshot } from "@/lib/history";
+import { plainTextToRichHtml } from "@/lib/rich-text";
 import { printResume } from "@/lib/print";
+import type { RewriteTarget } from "@/lib/ai-rewrite";
 import {
   createRecord,
   loadLibraryWithStatus,
@@ -141,6 +145,9 @@ export function ResumeEditor() {
   const [shareOpen, setShareOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [rewriteOpen, setRewriteOpen] = useState(false);
+  const [rewriteTarget, setRewriteTarget] = useState<RewriteTarget | undefined>(undefined);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -200,12 +207,22 @@ export function ResumeEditor() {
         ? (requestedParam as TemplateId)
         : null;
     const storedFormat = loadFormatSettings();
+    // The format (including paper size) is one browser-wide preference. On the
+    // first run there is nothing stored, so start from the locale default:
+    // Letter in US-style markets and A4 everywhere else.
+    const initialFormat = storedFormat ?? defaultFormatSettings();
     const now = new Date().toISOString();
+    const formatKeys = Object.keys(initialFormat) as Array<keyof ResumeDocument["format"]>;
     let changed = false;
 
     const records = loaded.records.map((record) => {
       const isActive = record.id === loaded.activeId;
-      let document = storedFormat ? { ...record.document, format: storedFormat } : record.document;
+      const formatMatches = formatKeys.every(
+        (key) => record.document.format[key] === initialFormat[key],
+      );
+      let document = formatMatches
+        ? record.document
+        : { ...record.document, format: initialFormat };
       if (isActive && requested && document.template !== requested) {
         document = { ...document, template: requested };
       }
@@ -215,10 +232,7 @@ export function ResumeEditor() {
     });
 
     setLibrary(changed ? { ...loaded, records } : loaded);
-    if (!storedFormat) {
-      const active = loaded.records.find((record) => record.id === loaded.activeId);
-      if (active) saveFormatSettings(active.document.format);
-    }
+    if (!storedFormat) saveFormatSettings(initialFormat);
 
     const activeAfter = records.find((record) => record.id === loaded.activeId);
     setLastSavedAt(
@@ -285,11 +299,34 @@ export function ResumeEditor() {
   }, [library, ready, notify, persistBackupMeta]);
 
   // One browser-wide format key mirrors the active document. This is what
-  // makes the Format settings survive a reload or a CV switch.
+  // makes the Format settings survive a reload or a CV switch. Keep the other
+  // records in step too, so switching CVs never changes the paper size.
   useEffect(() => {
     if (!ready) return;
-    saveFormatSettings(document.format);
-  }, [document.format, ready]);
+    const format = document.format;
+    saveFormatSettings(format);
+    const formatKeys = Object.keys(format) as Array<keyof ResumeDocument["format"]>;
+    setLibrary((current) => {
+      if (!current) return current;
+      const now = new Date().toISOString();
+      let changed = false;
+      const records = current.records.map((record) => {
+        if (record.id === current.activeId) return record;
+        if (
+          formatKeys.every((key) => record.document.format[key] === format[key])
+        ) {
+          return record;
+        }
+        changed = true;
+        return {
+          ...record,
+          document: { ...record.document, format: { ...format } },
+          updatedAt: now,
+        };
+      });
+      return changed ? { ...current, records } : current;
+    });
+  }, [document.format, ready, library?.activeId]);
 
   useEffect(() => {
     if (!ready || !library) return;
@@ -651,8 +688,9 @@ export function ResumeEditor() {
 
   const resetFormat = () => {
     forceUndoRef.current = true;
-    saveFormatSettings(DEFAULT_FORMAT);
-    updateDocument((current) => ({ ...current, format: { ...DEFAULT_FORMAT } }));
+    const defaults = defaultFormatSettings();
+    saveFormatSettings(defaults);
+    updateDocument((current) => ({ ...current, format: { ...defaults } }));
     notify("Format settings reset");
   };
 
@@ -852,6 +890,17 @@ export function ResumeEditor() {
 
   const handleImportClick = () => fileInputRef.current?.click();
 
+  const applyImportedResume = (imported: ResumeDocument, name: string) => {
+    setLibrary((current) => {
+      if (!current) return current;
+      const record = createRecord(imported, uniqueRecordName(current.records, name));
+      return { activeId: record.id, records: [record, ...current.records] };
+    });
+    resetUndo();
+    setActiveTab("content");
+    setMobileView("edit");
+  };
+
   const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -877,7 +926,12 @@ export function ResumeEditor() {
           ),
         ];
         const additions = ordered.map((source) => {
-          const record = createRecord(source.document, uniqueRecordName(taken, source.name));
+          // Format is a browser-wide preference. Keep imported CVs on the
+          // current paper size instead of letting a backup change it.
+          const record = createRecord(
+            { ...source.document, format: { ...document.format } },
+            uniqueRecordName(taken, source.name),
+          );
           taken.push(record);
           return record;
         });
@@ -935,6 +989,35 @@ export function ResumeEditor() {
       ...current,
       meta: { ...current.meta, slug: sanitizeSlug(slug) },
     }));
+  };
+
+  const openRewrite = useCallback((target?: RewriteTarget) => {
+    setRewriteTarget(target);
+    setRewriteOpen(true);
+  }, []);
+
+  const closeRewrite = useCallback(() => setRewriteOpen(false), []);
+
+  const applyRewrite = (target: RewriteTarget, text: string, asList: boolean) => {
+    forceUndoRef.current = true;
+    const html = plainTextToRichHtml(text, { asList });
+
+    if (target.kind === "summary") {
+      updatePersonal("summary", html);
+      notify("Summary rewritten");
+      return;
+    }
+
+    updateSection(target.sectionId, (section) => {
+      if (!isEntrySection(section)) return section;
+      return {
+        ...section,
+        entries: section.entries.map((entry) =>
+          entry.id === target.entryId ? { ...entry, description: html } : entry,
+        ),
+      };
+    });
+    notify("Entry rewritten");
   };
 
   const actions: EditorActions = {
@@ -1007,6 +1090,7 @@ export function ResumeEditor() {
           onNewResume={createNewRecord}
           onLoadSample={addSampleRecord}
           onImport={handleImportClick}
+          onImportResume={() => setImportOpen(true)}
         />
 
         <EditorBanners
@@ -1035,13 +1119,20 @@ export function ResumeEditor() {
             mobileView={mobileView}
             onRemoveSection={requestRemoveSection}
             onAddKeywords={addKeywords}
+            onOpenRewrite={openRewrite}
             onFormatChange={updateFormat}
             onFormatReset={resetFormat}
           />
           <PreviewPane document={document} mobileView={mobileView} />
         </main>
 
-        {!shareOpen && !confirm && !libraryOpen && !historyOpen && !backupOpen && (
+        {!shareOpen &&
+          !confirm &&
+          !libraryOpen &&
+          !historyOpen &&
+          !backupOpen &&
+          !importOpen &&
+          !rewriteOpen && (
           <div className="no-print pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center lg:hidden">
             <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10 bg-[#0f172a]/95 p-1 shadow-[0_16px_45px_-15px_rgba(15,23,42,0.55)] backdrop-blur-sm">
               <button
@@ -1091,6 +1182,22 @@ export function ResumeEditor() {
           onClose={() => setHistoryOpen(false)}
           onRestore={restoreHistory}
           onNotify={notify}
+        />
+
+        <ImportResumeDialog
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          baseDocument={document}
+          onApply={applyImportedResume}
+          onNotify={notify}
+        />
+
+        <AiRewriteDialog
+          open={rewriteOpen}
+          onClose={closeRewrite}
+          document={document}
+          initialTarget={rewriteTarget}
+          onApply={applyRewrite}
         />
 
         {backupMeta && (

@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "CV Editor",
-  description: `Build, design, and export a professional CV in your browser. ${TEMPLATES.length} templates, live A4 preview, ATS checks, and PDF or Word export.`,
+  description: `Build, design, import, and export a professional CV in your browser. ${TEMPLATES.length} templates, live A4 or US Letter preview, ATS checks, and PDF or Word export.`,
   path: "/editor",
 });
 
@@ -30,8 +30,9 @@ export default function EditorPage() {
             The editor needs JavaScript.
           </h1>
           <p className="mt-3 text-[13px] leading-relaxed text-ink-soft">
-            KriCV runs entirely in your browser. The live A4 preview, saving, ATS check, and PDF or
-            Word export all use JavaScript, so the editor cannot open with scripts disabled.
+            KriCV runs entirely in your browser. The live A4 or US Letter preview, saving, import,
+            ATS check, and PDF or Word export all use JavaScript, so the editor cannot open with
+            scripts disabled.
           </p>
 
           <div className="mt-5 rounded-xl border border-line bg-[#f8fafc] p-4">

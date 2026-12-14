@@ -1,5 +1,5 @@
 import { DEFAULT_DESIGN } from "@/lib/constants";
-import { DEFAULT_FORMAT } from "@/lib/format";
+import { DEFAULT_FORMAT, defaultFormatSettings } from "@/lib/format";
 import type { ResumeDocument } from "@/lib/types";
 
 export const SAMPLE_NAME = "Alex Morgan";
@@ -201,7 +201,7 @@ export function createBlankDocument(): ResumeDocument {
       },
     ],
     design: { ...DEFAULT_DESIGN },
-    format: { ...DEFAULT_FORMAT },
+    format: defaultFormatSettings(),
     meta: { slug: "my-resume" },
   };
 }
